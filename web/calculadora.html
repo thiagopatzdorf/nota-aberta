@@ -12,18 +12,20 @@
 <meta property="og:url" content="https://reforma.genesisinnovation.io/calculadora.html">
 <meta property="og:image" content="https://reforma.genesisinnovation.io/img/escritorio-1440.webp">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="font" type="font/woff2" href="unbounded-var.woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="calc.css">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 </head>
-<body>
-<header class="topo">
-  <div class="caixa">
-    <p class="selo">Reforma Tributária do Consumo · LC 214/2025</p>
-    <h1>Calculadora de CBS e IBS</h1>
-    <p class="sub">O cálculo é feito pelo <strong>motor oficial</strong> que a Receita Federal publicou em código aberto, sem nenhuma alteração. Grátis, sem cadastro, e cada valor vem com a memória de cálculo.</p>
-    <p class="versao" id="versao">Carregando a versão do motor…</p>
-  </div>
+<body class="calc">
+<header class="barra-calc">
+  <nav class="nav-calc caixa"><a class="marca" href="/"><svg class="marca-sinal" viewBox="9 4 31 41" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M11 6h18l9 9v28l-3.375-3-3.375 3-3.375-3-3.375 3-3.375-3-3.375 3-3.375-3L11 43zm6 16.5a1.5 1.5 0 0 0 0 3h14a1.5 1.5 0 0 0 0-3zm0 7a1.5 1.5 0 0 0 0 3h9a1.5 1.5 0 0 0 0-3z"/><path class="dobra" d="M29 6v9h9z"/></svg>Nota Aberta</a><span class="nav-calc-links"><a href="/#precos">Preços</a><a class="botao" href="/entrar/google">Entrar</a></span></nav>
 </header>
+<div class="cabeca caixa">
+  <h1>Calculadora de CBS e IBS</h1>
+  <p class="sub">Pelo motor oficial da Receita, sem alteração. Grátis e sem cadastro.</p>
+  <p class="versao" id="versao">Carregando a versão do motor…</p>
+</div>
 
 <main class="caixa">
   <form id="form" novalidate>
@@ -72,27 +74,25 @@
 
   <section id="resultado" class="cartao" hidden aria-live="polite"></section>
 
-  <section class="cartao">
-    <h2>Como funciona</h2>
+  <details class="cartao dobravel">
+    <summary>Como funciona</summary>
     <ul class="lista">
       <li><strong>Valor do tributo = base de cálculo × alíquota efetiva</strong>, e a alíquota efetiva é a nominal menos a redução prevista na classificação tributária (cClassTrib). Ex.: CBS 8,8% com redução de 60% vira 3,52%.</li>
       <li>A situação tributária (CST) e a classificação (cClassTrib) vêm das tabelas oficiais da data escolhida. A classificação diz se o item usa NCM (mercadoria) ou NBS (serviço).</li>
       <li>Em 2026, ano de teste, as alíquotas são as de referência do período (CBS 0,9% e IBS 0,1%) e o motor não aceita outras. A partir de 2027 quem emite informa a alíquota nominal. Quando o motor marca um item como <em>cálculo simulado</em>, é ele avisando que aquela regra ainda não é definitiva.</li>
       <li>Imposto Seletivo, NFS-e, base de cálculo unificada e geração de XML estão na API (abaixo); esta tela cobre o caso mais comum.</li>
     </ul>
-  </section>
+  </details>
 
-  <section class="cartao">
-    <h2>API grátis para sistemas e agentes</h2>
+  <details class="cartao dobravel">
+    <summary>API grátis para sistemas e agentes</summary>
     <p>A mesma API da Receita, aberta, em <code>/api</code>. Documentação interativa: <a href="/api/swagger-ui.html">Swagger</a>. Teto de 120 pedidos por minuto por IP.</p>
     <p>Para agentes de IA: MCP em <code>/mcp</code> (ferramentas <code>calcular_cbs_ibs</code>, <code>tabelas_cbs_ibs</code>, <code>aliquotas_referencia</code> e <code>versao_motor</code>).</p>
 <pre><code>curl -X POST https://<span id="host">este-site</span>/api/calculadora/observabilidade/regime-geral \
   -H 'Content-Type: application/json' -d @operacao.json</code></pre>
-  </section>
+  </details>
 
-  <p class="aviso">Este site não é da Receita Federal. Ele roda, sem alterar, o código que a Receita publicou sob licença MIT em
-  <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" rel="noopener">github.com/ReceitaFederal/calculadora-rtc-regime-regular</a>.
-  A publicação foi autorizada pela Portaria Cotec nº 342/2026, que registra o commit desta versão. Decisão judicial ou interpretação tributária diferente pode exigir adaptação, e a Receita não dá garantia, suporte nem efeito vinculante ao código. O resultado é informativo: confira com o seu contador antes de emitir documento fiscal. Nada do que você digita é guardado.</p>
+  <a class="assinatura" href="https://genesisinnovation.io" target="_blank" rel="noopener" aria-label="Feito pela Genesis Innovation (abre em nova aba)"><span>Feito pela</span><svg class="assinatura-gs" viewBox="206.3 191.8 838.4 838.4" aria-hidden="true" fill="currentColor"><path d="M608 1017.6A407 407 0 0 1 608 204.4L608 278A333.5 333.5 0 0 0 608 944ZM534 260H608V511H534ZM347 579H608V655H347ZM534 579H608V960H534ZM647 204.6A407 407 0 0 1 1020 511H943.7A333.5 333.5 0 0 0 647 278.2ZM647 270H720V456.4L1031.5 639.2L1000 712.7L647 505.6ZM1031.5 639.2A407 407 0 0 1 647 1017.4L647 943.8A333.5 333.5 0 0 0 950.9 683.9ZM647 588.4L720 631.2V950H647Z"/></svg><svg class="assinatura-nome" viewBox="38 229 5605 782" aria-hidden="true" fill="currentColor"><path d="M838.0 670Q835.0 738 810.5 799.5Q786.0 861 739.5 909.0Q693.0 957 623.5 984.0Q554.0 1011 462.0 1011Q374.0 1011 297.0 985.5Q220.0 960 161.5 910.0Q103.0 860 70.5 787.0Q38.0 714 38.0 620Q38.0 526 71.0 453.0Q104.0 380 163.5 330.0Q223.0 280 301.5 254.5Q380.0 229 473.0 229Q597.0 229 687.0 267.0Q777.0 305 832.0 371.0Q887.0 437 903.0 524H694.0Q684.0 486 653.5 458.5Q623.0 431 577.5 416.5Q532.0 402 474.0 402Q404.0 402 353.0 426.5Q302.0 451 274.0 499.5Q246.0 548 246.0 620Q246.0 693 276.0 743.0Q306.0 793 361.5 818.0Q417.0 843 492.0 843Q565.0 843 621.0 822.5Q677.0 802 710.5 762.0Q744.0 722 749.0 666ZM512.0 753V607H910.0V995H763.0L734.0 698L773.0 753ZM1695.0 545V695H1146.0V545ZM1287.0 620 1238.0 921 1154.0 827H1728.0V995H1031.0L1088.0 620L1031.0 245H1723.0V413H1154.0L1238.0 319ZM2563.0 850 2499.0 863V245H2700.0V995H2439.0L2006.0 378L2069.0 365V995H1868.0V245H2136.0ZM3501.0 545V695H2952.0V545ZM3093.0 620 3044.0 921 2960.0 827H3534.0V995H2837.0L2894.0 620L2837.0 245H3529.0V413H2960.0L3044.0 319ZM3640.0 749H3851.0Q3856.0 780 3880.0 803.0Q3904.0 826 3944.5 838.5Q3985.0 851 4040.0 851Q4116.0 851 4160.0 831.5Q4204.0 812 4204.0 774Q4204.0 745 4179.0 729.0Q4154.0 713 4083.0 706L3943.0 693Q3788.0 679 3718.0 622.5Q3648.0 566 3648.0 470Q3648.0 392 3693.5 338.0Q3739.0 284 3821.5 256.5Q3904.0 229 4014.0 229Q4122.0 229 4206.0 259.5Q4290.0 290 4339.5 346.0Q4389.0 402 4393.0 476H4183.0Q4179.0 449 4157.5 429.5Q4136.0 410 4099.0 399.5Q4062.0 389 4010.0 389Q3940.0 389 3899.0 407.5Q3858.0 426 3858.0 462Q3858.0 488 3882.5 504.0Q3907.0 520 3971.0 526L4120.0 541Q4227.0 551 4291.0 575.5Q4355.0 600 4384.0 643.0Q4413.0 686 4413.0 750Q4413.0 829 4366.0 887.5Q4319.0 946 4234.0 978.5Q4149.0 1011 4036.0 1011Q3920.0 1011 3831.5 978.5Q3743.0 946 3693.0 886.5Q3643.0 827 3640.0 749ZM4537.0 245H4744.0V995H4537.0ZM4870.0 749H5081.0Q5086.0 780 5110.0 803.0Q5134.0 826 5174.5 838.5Q5215.0 851 5270.0 851Q5346.0 851 5390.0 831.5Q5434.0 812 5434.0 774Q5434.0 745 5409.0 729.0Q5384.0 713 5313.0 706L5173.0 693Q5018.0 679 4948.0 622.5Q4878.0 566 4878.0 470Q4878.0 392 4923.5 338.0Q4969.0 284 5051.5 256.5Q5134.0 229 5244.0 229Q5352.0 229 5436.0 259.5Q5520.0 290 5569.5 346.0Q5619.0 402 5623.0 476H5413.0Q5409.0 449 5387.5 429.5Q5366.0 410 5329.0 399.5Q5292.0 389 5240.0 389Q5170.0 389 5129.0 407.5Q5088.0 426 5088.0 462Q5088.0 488 5112.5 504.0Q5137.0 520 5201.0 526L5350.0 541Q5457.0 551 5521.0 575.5Q5585.0 600 5614.0 643.0Q5643.0 686 5643.0 750Q5643.0 829 5596.0 887.5Q5549.0 946 5464.0 978.5Q5379.0 1011 5266.0 1011Q5150.0 1011 5061.5 978.5Q4973.0 946 4923.0 886.5Q4873.0 827 4870.0 749Z"/></svg></a>
 </main>
 
 <template id="tpl-item">

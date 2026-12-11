@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import html
 import json
+import re
+from pathlib import Path
 
 import mcp
 
@@ -25,6 +27,14 @@ ROTAS = [
     ("POST", "/conta/empresas/{empresa_id}/certificado", ("Sobe o certificado A1: pfx_base64 e senha. Fica cifrado. "
      "A1 válido de outro CNPJ vai para a empresa dele (resposta com acao), nunca para esta.")),
     ("DELETE", "/conta/empresas/{empresa_id}/certificado", "Apaga o certificado do cofre."),
+    ("POST", "/conta/empresas/{empresa_id}/serpro", ("Guarda a credencial do Integra Contador do SERPRO: consumer_key e "
+     "consumer_secret. Fica cifrada como o certificado; nenhuma rota devolve o valor.")),
+    ("DELETE", "/conta/empresas/{empresa_id}/serpro", "Apaga a credencial do SERPRO do cofre."),
+    ("POST", "/conta/empresas/{empresa_id}/serpro/testar", ("Autentica no Integra Contador com o A1 e a credencial "
+     "guardados: prova que estão certos. Devolve autenticado e expira_em_s.")),
+    ("POST", "/conta/empresas/{empresa_id}/serpro/chamar", ("Chama o Integra Contador como a empresa contratante: endpoint "
+     "(Apoiar, Consultar, Declarar, Emitir, Monitorar), id_sistema, id_servico, versao_sistema, contribuinte, dados e "
+     "autor (opcional). Declarar pede confirmar=true. Devolve http_status e a resposta do SERPRO.")),
     ("POST", "/conta/empresas/{empresa_id}/notas/conferir", ("Confere a NFS-e sem emitir: devolve pronto, "
                                                               "faltando e perguntar. Não gasta cota nem fala com o governo.")),
     ("POST", "/conta/empresas/{empresa_id}/notas", ("Emite a NFS-e. Mesmo `ref` nunca gera segunda nota. `serie` (1 a 5 "
@@ -53,6 +63,15 @@ ROTAS = [
      "autorizada fora do prazo de cancelamento: chave_referenciada, cfop (1xxx/2xxx, do contador), natureza, ambiente, "
      "finalidade (1 ou 4); em producao, confirmar=true.")),
     ("GET", "/conta/empresas/{empresa_id}/nfe", "Lista as NF-e. Nota emitida traz pdf_url (DANFE sem login, 7 dias)."),
+    ("POST", "/conta/empresas/{empresa_id}/nfe/recebidas/sincronizar", ("Baixa da Distribuição DF-e do Ambiente "
+     "Nacional as NF-e que fornecedores emitiram contra o CNPJ (com o A1 da empresa) e dá a Ciência da Operação, uma vez "
+     "por chave. status: ok, aguardar (1 hora sem documento novo; proxima_consulta_em), sefaz_sem_resposta, "
+     "sefaz_recusou; novas, completadas, manifestadas, ciencias_pendentes, ult_nsu, max_nsu.")),
+    ("GET", "/conta/empresas/{empresa_id}/nfe/recebidas", ("NF-e recebidas já baixadas (?desde=AAAA-MM-DD&limite=200): "
+     "chave, nsu, emitente_cnpj, emitente_nome, numero, serie, emissao, valor, situacao, completa e duplicatas "
+     "[{numero, vencimento, valor}].")),
+    ("GET", "/conta/empresas/{empresa_id}/nfe/recebidas/{chave}/xml", ("XML completo (procNFe) de uma NF-e recebida; "
+     "409 enquanto só houver o resumo.")),
     ("GET", "/conta/empresas/{empresa_id}/nfe/{chave}/xml", "XML autorizado da NF-e."),
     ("GET", "/conta/empresas/{empresa_id}/nfe/{chave}/pdf", "DANFE em PDF."),
     ("GET", "/conta/empresas/{empresa_id}/nfe/{chave}/pdf.json", "O DANFE em JSON: pdf_base64, arquivo, tamanho e pdf_url."),
@@ -128,9 +147,20 @@ def markdown(base: str) -> str:
     return "\n".join(linhas) + "\n"
 
 
+
+def _pecas_da_pagina() -> tuple[str, str]:
+    """Topo (marca + menu) e selo "Feito pela Genesis" copiados do web/index.html na hora: uma fonte só, a página
+    principal. 09/12: a /docs era uma página branca de outro visual ("que bagulho feio", Filipe)."""
+    index = (Path(__file__).resolve().parent / "web" / "index.html").read_text(encoding="utf-8")
+    topo = re.search(r'<header class="topo">.*?</header>', index, re.S).group(0)
+    selo = re.search(r'<a class="assinatura".*?</a>', index, re.S).group(0)
+    return topo.replace('href="#precos"', 'href="/#precos"'), selo
+
+
 def pagina(base: str) -> str:
     e = html.escape
     fs = ferramentas()
+    topo, selo = _pecas_da_pagina()
 
     def ferramenta(f: dict) -> str:
         params = "".join(f"<li><code>{e(n)}</code>{' <em>obrigatório</em>' if o else ''} {e(d)}</li>"
@@ -164,17 +194,34 @@ def pagina(base: str) -> str:
 <link rel="canonical" href="{e(base)}/docs">
 <meta property="og:title" content="API e MCP da Nota Aberta">
 <meta property="og:description" content="Emita NFS-e e NF-e e calcule CBS e IBS por código ou por agente de IA. Grátis.">
-<meta property="og:image" content="{e(base)}/img/oficina-1920.webp">
+<meta property="og:image" content="{e(base)}/img/capa-1200.webp">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="landing.css">
 <link rel="stylesheet" href="docs.css">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
 </head>
-<body>
+<body class="pagina-docs">
+{topo}
+<section class="docs-topo">
+  <div class="largura">
+    <h1>API e <span class="acento">MCP.</span></h1>
+    <p class="lead">Tudo o que a tela faz, um sistema ou um agente de IA também faz: emitir, conferir, listar e cancelar
+    NFS-e, emitir NF-e e calcular CBS e IBS no motor oficial da Receita. Grátis.</p>
+    <div class="docs-atalhos">
+      <a href="#comecar"><b>Começar</b><span>Chave em 3 passos</span></a>
+      <a href="#mcp"><b>MCP</b><span>Claude, ChatGPT, Cursor</span></a>
+      <a href="#api"><b>API REST</b><span>Emitir com um POST</span></a>
+      <a href="#webhook"><b>Webhook</b><span>Aviso quando a nota sai</span></a>
+    </div>
+  </div>
+</section>
+<div class="largura docs-grade">
+<nav class="docs-indice" aria-label="Nesta página">
+  <a href="#comecar">Começar</a><a href="#mcp">MCP</a><a href="#conector">Claude.ai e ChatGPT</a><a href="#ferramentas">Ferramentas</a>
+  <a href="#api">API REST</a><a href="#webhook">Webhook</a><a href="#calculadora">Calculadora</a><a href="#licenca">Licença</a>
+  <a href="/llms.txt">llms.txt</a><a href="/painel.html">Painel</a>
+</nav>
 <main class="docs">
-  <p><a href="/">Nota Aberta</a> · <a href="/painel.html">Painel</a> · <a href="/llms.txt">llms.txt</a></p>
-  <h1>API e MCP</h1>
-  <p>Tudo o que a tela faz, um sistema ou um agente de IA também faz: emitir, conferir, listar e cancelar NFS-e, emitir
-  NF-e e calcular CBS e IBS no motor oficial da Receita. Grátis.</p>
 
   <h2 id="comecar">Começar em 3 passos</h2>
   <ol>
@@ -245,6 +292,8 @@ assert hmac.compare_digest(esperado, assinatura)</code></pre>
   <p class="rodape-docs">Esta página é gerada do código do servidor: a lista de ferramentas é a mesma que o MCP expõe.
   Código aberto (AGPL-3.0) da <a href="https://genesisinnovation.io">Genesis Innovation</a>.</p>
 </main>
+</div>
+<footer class="rodape largura">{selo}</footer>
 </body>
 </html>
 """

@@ -117,13 +117,13 @@ a.cliente:focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; 
 
 /* --------- campos: vazio x preenchido x errado */
 .painel label { color: var(--texto); font-weight: 600; font-size: .88rem; }
-.painel input, .painel select { font-weight: 500; }
-.painel input::placeholder { color: var(--suave); opacity: .62; font-style: italic; font-weight: 400; }
-.painel input:placeholder-shown:not(:focus) { background: var(--campo-vazio); }
+.painel input, .painel select, .painel textarea { font-weight: 500; }
+.painel input::placeholder, .painel textarea::placeholder { color: var(--suave); opacity: .62; font-style: italic; font-weight: 400; }
+.painel input:placeholder-shown:not(:focus), .painel textarea:placeholder-shown:not(:focus) { background: var(--campo-vazio); }
 .painel input:not(:placeholder-shown):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([readonly]) {
   border-color: color-mix(in srgb, var(--texto) 28%, var(--borda)); background: var(--cartao); }
 .painel input[readonly] { background: transparent; border-style: dashed; color: var(--suave); }
-.painel input[aria-invalid="true"], .painel select[aria-invalid="true"] { border-color: var(--erro) !important; border-width: 2px; background: var(--erro-fundo) !important; }
+.painel input[aria-invalid="true"], .painel select[aria-invalid="true"], .painel textarea[aria-invalid="true"] { border-color: var(--erro) !important; border-width: 2px; background: var(--erro-fundo) !important; }
 .erro-campo { color: var(--erro); font-size: .84rem; font-weight: 650; margin-top: 2px; }
 .erro-campo::before { content: "⚠ "; }
 

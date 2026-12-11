@@ -24,10 +24,12 @@ import oauth
 import pdf_link
 import planos as planos_mod
 import rtc_nfse
+import serpro as serpro_mod
 from contador import Contador
 from contas import Contas, Erro
 from emissor import Emissor
 from emissor_nfe import EmissorNfe
+from recebidas import Recebidas
 from webhook import Webhooks
 
 COOKIE = "na_sessao"
@@ -69,6 +71,10 @@ def danfse(nfse_xml: str, env: dict) -> bytes:
         raise Erro(502, "danfse_falhou", "o gerador de PDF não respondeu; tente de novo") from None
 
 
+def nfe_dig(texto: str) -> str:
+    return re.sub(r"\D", "", texto)[:44]
+
+
 def _cookie(nome: str, valor: str, idade: int) -> str:
     return f"{nome}={valor}; Path=/; Max-Age={idade}; HttpOnly; Secure; SameSite=Lax"
 
@@ -76,14 +82,33 @@ def _cookie(nome: str, valor: str, idade: int) -> str:
 class Conta:
     def __init__(self, contas: Contas, *, base: str, planos: planos_mod.Planos | None = None, emissor: Emissor | None = None,
                  emissor_nfe: EmissorNfe | None = None,
-                 env: dict | None = None, webhooks: Webhooks | None = None, contador: Contador | None = None):
+                 env: dict | None = None, webhooks: Webhooks | None = None, contador: Contador | None = None,
+                 recebidas: Recebidas | None = None, serpro_transporte=None):
+        self.serpro_transporte = serpro_transporte  # só os testes trocam: o padrão fala com o SERPRO de verdade
+        self._serpro: dict[str, tuple[str, serpro_mod.Serpro]] = {}  # empresa -> (guardado, cliente com o token)
         self.c, self.base, self.env = contas, base.rstrip("/"), env if env is not None else os.environ
         self.planos = planos or planos_mod.Planos()
         self.emissor = emissor or Emissor(contas, producao=self.env.get("NOTA_PRODUCAO") == "1")
         self.emissor_nfe = emissor_nfe or EmissorNfe(contas, producao=self.emissor.producao)
         self.webhooks = webhooks or Webhooks(contas)
+        self.recebidas = recebidas or Recebidas(contas, producao=self.emissor.producao)
         self.contador = contador or Contador(contas, env=self.env)
         self.emissor.ao_mudar = self.emissor_nfe.ao_mudar = self.webhooks.nota_mudou
+
+    def _serpro_rodar(self, u: dict, eid: str, acao, novo: bool = False) -> dict:
+        """Abre certificado e credencial da empresa e reaproveita o token entre chamadas (some se a credencial mudar)."""
+        pfx, senha, cred, guardado = self.c.abrir_para_serpro(u["id"], eid, self._mestra())
+        atual = self._serpro.get(eid)
+        if novo or not atual or atual[0] != guardado:
+            try:
+                cliente = serpro_mod.Serpro(pfx=pfx, senha=senha, transporte=self.serpro_transporte, **cred)
+            except ValueError:
+                raise Erro(422, "certificado_recusado", "o certificado guardado não abre: suba de novo") from None
+            self._serpro[eid] = (guardado, cliente)
+        try:
+            return acao(self._serpro[eid][1])
+        except serpro_mod.ErroSerpro as e:
+            raise Erro(e.status, e.codigo, e.mensagem) from None
 
     def _plano(self, u: dict) -> dict:
         """Plano do cadastro inteiro: pago num e-mail de um login vale para todos os logins do mesmo cadastro."""
@@ -233,7 +258,8 @@ class Conta:
             return Resultado(302, redirecionar="/", cookies=[_cookie(COOKIE, "", 0)])
         if caminho == "/conta/planos" and m == "GET":
             return Resultado(200, {"planos": [p | {"checkout": planos_mod.link_checkout(p)} for p in self.planos.lista],
-                                   "sob_medida": planos_mod.sob_medida(), "producao": self.emissor.producao})
+                                   "sob_medida": planos_mod.sob_medida(), "comparativo": planos_mod.comparativo(),
+                                   "producao": self.emissor.producao})
 
         if caminho.startswith(pdf_link.ROTA) and m == "GET":  # link assinado: sem sessão nem chave, de propósito
             tipo, _, nota_id = caminho[len(pdf_link.ROTA):].partition("/")
@@ -288,7 +314,7 @@ class Conta:
             # CNPJ que já está noutra conta: 202, e a conta entra subindo o A1 em /empresas/<empresa_id>/certificado.
             return Resultado(202 if emp.get("pendente") else 201, emp)
         if len(partes) >= 2 and partes[0] == "empresas":
-            return self._empresa(m, u, partes[1], partes[2:], corpo)
+            return self._empresa(m, u, partes[1], partes[2:], corpo, q)
         if partes == ["chaves"] and m == "POST":
             d = self._json(corpo)
             return Resultado(201, {"chave": self.c.criar_chave(u["id"], str(d.get("nome", "")), str(d.get("empresa_id") or "")),
@@ -310,7 +336,9 @@ class Conta:
         def conta(metodo: str, caminho: str, pedido: dict | None):
             # A ferramenta roda pela mesma porta /conta, com a identidade de quem escreveu (cookie ou chave). O X-Nota
             # vale aqui porque o pedido de fora já passou pela trava de CSRF ao chegar a /conta/contador.
-            r = self.tratar(metodo, caminho, "", {**cab, "x-nota": "1"}, json.dumps(pedido).encode() if pedido is not None else b"")
+            caminho, _, consulta = caminho.partition("?")
+            r = self.tratar(metodo, caminho, consulta, {**cab, "x-nota": "1"},
+                            json.dumps(pedido).encode() if pedido is not None else b"")
             return r.status, r.corpo
         if resto == [] and m == "GET":
             return Resultado(200, self.contador.estado(u["id"]))
@@ -327,7 +355,7 @@ class Conta:
             return Resultado(200, self.contador.confirmar(str(d.get("nome", "")), d.get("args"), conta))
         raise Erro(404, "rota_inexistente", "rota do James Contador não existe")
 
-    def _empresa(self, m: str, u: dict, eid: str, resto: list[str], corpo: bytes) -> Resultado:
+    def _empresa(self, m: str, u: dict, eid: str, resto: list[str], corpo: bytes, q: dict | None = None) -> Resultado:
         if not re.fullmatch(r"emp_[A-Za-z0-9_-]{1,40}", eid):
             raise Erro(404, "empresa_nao_encontrada", "empresa não encontrada")
         if resto == [] and m == "GET":
@@ -344,6 +372,23 @@ class Conta:
                                                              max_empresas=self._plano(u)["empresas"]))
         if resto == ["vinculo"] and m == "DELETE":  # sair da empresa sem apagá-la das outras contas
             return Resultado(200, self.c.sair_da_empresa(u["id"], eid))
+        if resto == ["serpro"] and m == "POST":  # Integra Contador: grava e devolve só a data, nunca o valor
+            d = self._json(corpo)
+            return Resultado(201, self.c.guardar_serpro(u["id"], eid, d.get("consumer_key", ""),
+                                                        d.get("consumer_secret", ""), self._mestra()))
+        if resto == ["serpro"] and m == "DELETE":
+            self._serpro.pop(eid, None)
+            return Resultado(200, {"apagado": self.c.apagar_serpro(u["id"], eid)})
+        if resto == ["serpro", "testar"] and m == "POST":  # autentica de verdade: prova certificado + credencial + contrato
+            return Resultado(200, self._serpro_rodar(u, eid, lambda s: s.autenticar(), novo=True))
+        if resto == ["serpro", "chamar"] and m == "POST":
+            d = self._json(corpo)
+            emp = self.c.empresa(u["id"], eid)
+            return Resultado(200, self._serpro_rodar(u, eid, lambda s: s.chamar(
+                str(d.get("endpoint", "")), contratante=emp["cnpj"], contribuinte=str(d.get("contribuinte", "")),
+                autor=d.get("autor") or None, id_sistema=str(d.get("id_sistema", "")),
+                id_servico=str(d.get("id_servico", "")), versao_sistema=str(d.get("versao_sistema", "")),
+                dados=d.get("dados", ""), confirmar=d.get("confirmar") is True)))
         if resto == ["certificado"] and m == "DELETE":
             return Resultado(200, {"apagado": self.c.apagar_certificado(u["id"], eid)})
         if resto == ["notas"] and m == "GET":
@@ -376,13 +421,15 @@ class Conta:
                 return self._pdf_json("nfse", eid, resto[1], linha[0], linha[1])
             return Resultado(200, bruto=danfse(linha[0], self.env), tipo="application/pdf")
         if resto and resto[0] == "nfe":
-            return self._nfe(m, u, eid, resto[1:], corpo)
+            return self._nfe(m, u, eid, resto[1:], corpo, q or {})
         raise Erro(404, "rota_inexistente", "rota da empresa não existe")
 
-    def _nfe(self, m: str, u: dict, eid: str, resto: list[str], corpo: bytes) -> Resultado:
+    def _nfe(self, m: str, u: dict, eid: str, resto: list[str], corpo: bytes, q: dict) -> Resultado:
         """NF-e de produto: /conta/empresas/<eid>/nfe[/cadastro | /buscar-ie | /entrada-estorno | /<nota>/xml |
-        /<nota>/pdf | /<nota>/cancelar | /<nota>/evento]."""
+        /<nota>/pdf | /<nota>/cancelar | /<nota>/evento | /recebidas[/sincronizar | /<chave>/xml]]."""
         e = self.emissor_nfe
+        if resto[:1] == ["recebidas"]:
+            return self._recebidas(m, u, eid, resto[1:], q)
         if resto == ["cadastro"] and m == "GET":
             return Resultado(200, e.cadastro(u["id"], eid))
         if resto == ["cadastro"] and m == "PUT":
@@ -427,3 +474,19 @@ class Conta:
                 return Resultado(200, bruto=xml.encode(), tipo="application/xml", arquivo=f"{chave}-nfe.xml")
             return Resultado(200, bruto=danfe(xml), tipo="application/pdf", arquivo=f"{chave}-danfe.pdf")
         raise Erro(404, "rota_inexistente", "rota da NF-e não existe")
+
+    def _recebidas(self, m: str, u: dict, eid: str, resto: list[str], q: dict) -> Resultado:
+        """NF-e que fornecedores emitiram contra o CNPJ da empresa (Distribuição DF-e do AN, recebidas.py)."""
+        r = self.recebidas
+        if resto == ["sincronizar"] and m == "POST":
+            return Resultado(200, r.sincronizar(u["id"], eid, self._mestra()))
+        if resto == [] and m == "GET":
+            try:
+                limite = int(q.get("limite", ["200"])[0])
+            except ValueError:
+                raise Erro(422, "limite_invalido", "limite é um número inteiro") from None
+            return Resultado(200, {"notas": r.listar(u["id"], eid, desde=q.get("desde", [""])[0], limite=limite)})
+        if len(resto) == 2 and resto[1] == "xml" and m == "GET":
+            xml = r.xml(u["id"], eid, resto[0])
+            return Resultado(200, bruto=xml.encode(), tipo="application/xml", arquivo=f"{nfe_dig(resto[0])}-nfe.xml")
+        raise Erro(404, "rota_inexistente", "rota das NF-e recebidas não existe")

@@ -41,6 +41,9 @@ create table if not exists certificados (
   empresa_id text primary key references empresas(id) on delete cascade,
   chave_embrulhada blob not null, pfx_cifrado blob not null, senha_cifrada blob not null,
   titular text not null, valido_ate text not null, guardado text not null);
+create table if not exists credenciais_serpro (
+  empresa_id text primary key references empresas(id) on delete cascade,
+  chave_embrulhada blob not null, dados_cifrado blob not null, guardado text not null);
 create table if not exists chaves (
   hash text primary key, usuario_id text not null references usuarios(id) on delete cascade, nome text not null,
   prefixo text not null, criada text not null);
@@ -78,6 +81,14 @@ class Erro(Exception):
 
 
 PREFIXO_SERVICO = "servico:"  # `google_sub` de conta de serviço: o Google nunca emite um sub assim (são só dígitos)
+
+
+def _credencial(valor, nome: str) -> str:
+    """Chave do SERPRO é um texto curto sem espaço: colar o e-mail inteiro ou a página no campo é recusado."""
+    v = str(valor or "").strip()
+    if not re.fullmatch(r"[\x21-\x7e]{8,200}", v):
+        raise Erro(422, "credencial_invalida", f"{nome} deve ter de 8 a 200 caracteres, sem espaço")
+    return v
 
 
 def _agora() -> str:
@@ -400,12 +411,13 @@ class Contas:
         if not e or not self._tem_acesso(usuario_id, empresa_id):
             raise Erro(404, "empresa_nao_encontrada", "empresa não encontrada")
         c = self.bd.execute("select titular, valido_ate, guardado from certificados where empresa_id = ?", (empresa_id,)).fetchone()
+        s = self.bd.execute("select guardado from credenciais_serpro where empresa_id = ?", (empresa_id,)).fetchone()
         mes = mes_atual()
         u = self.bd.execute("select notas from uso where empresa_id = ? and mes = ?", (empresa_id, mes)).fetchone()
         return {"id": e["id"], "cnpj": e["cnpj"], "razao": e["razao"], "municipio_ibge": e["municipio_ibge"], "regime": e["regime"],
                 "inscricao_municipal": e["inscricao_municipal"], "regime_especial": e["regime_especial"],
                 "ibscbs_regular": bool(e["ibscbs_regular"]),
-                "certificado": dict(c) if c else None, "notas_no_mes": u["notas"] if u else 0}
+                "certificado": dict(c) if c else None, "serpro": dict(s) if s else None, "notas_no_mes": u["notas"] if u else 0}
 
     # ------------------------------------------------------------ certificado
 
@@ -511,6 +523,50 @@ class Contas:
         self.empresa(usuario_id, empresa_id)
         with self.trava:
             return self.bd.execute("delete from certificados where empresa_id = ?", (empresa_id,)).rowcount == 1
+
+    # ------------------------------------------------- credencial do SERPRO (Integra Contador)
+
+    def guardar_serpro(self, usuario_id: str, empresa_id: str, consumer_key: str, consumer_secret: str,
+                       mestra: bytes) -> dict:
+        """Consumer Key e Consumer Secret do Integra Contador da empresa, cifrados como o certificado.
+
+        Nasceu do pedido de um cliente (10/12/2026) de "mandar o certificado e o acesso ao SERPRO": sem este campo a
+        credencial ia por WhatsApp. Só quem tem vínculo com a empresa grava; o valor nunca volta por nenhuma rota."""
+        self.empresa(usuario_id, empresa_id)
+        campos = {"consumer_key": _credencial(consumer_key, "consumer_key"),
+                  "consumer_secret": _credencial(consumer_secret, "consumer_secret")}
+        colunas = cofre.guardar_campos(empresa_id, "serpro", campos, mestra)
+        agora = _agora()
+        with self.trava:
+            self.bd.execute("insert or replace into credenciais_serpro values (?, ?, ?, ?)",
+                            (empresa_id, colunas["chave_embrulhada"], colunas["dados_cifrado"], agora))
+        return {"guardado": agora}
+
+    def apagar_serpro(self, usuario_id: str, empresa_id: str) -> bool:
+        self.empresa(usuario_id, empresa_id)
+        with self.trava:
+            return self.bd.execute("delete from credenciais_serpro where empresa_id = ?", (empresa_id,)).rowcount == 1
+
+    def abrir_para_serpro(self, usuario_id: str, empresa_id: str, mestra: bytes) -> tuple[bytes, str, dict, str]:
+        """(pfx, senha, credencial, guardado) da empresa CONTRATANTE, em memória, só para falar com o SERPRO.
+
+        Não pede município (o escritório que contrata o Integra Contador pode não emitir nota aqui), mas pede vínculo:
+        sem acesso à empresa é 404, como no resto."""
+        e = self.empresa(usuario_id, empresa_id)
+        if not e["serpro"]:
+            raise Erro(409, "sem_serpro", "guarde a Consumer Key e o Consumer Secret do Integra Contador antes")
+        r = self.bd.execute("select chave_embrulhada, pfx_cifrado, senha_cifrada from certificados where empresa_id = ?",
+                            (empresa_id,)).fetchone()
+        if not r:
+            raise Erro(409, "sem_certificado", "o SERPRO exige o e-CNPJ A1 da empresa contratante: suba o certificado")
+        pfx, senha = cofre.abrir(empresa_id, dict(r), mestra)
+        return pfx, senha, self.abrir_serpro(empresa_id, mestra), e["serpro"]["guardado"]
+
+    def abrir_serpro(self, empresa_id: str, mestra: bytes) -> dict[str, str] | None:
+        """Só para o servidor, na hora de chamar o SERPRO (nenhuma rota devolve isto)."""
+        r = self.bd.execute("select chave_embrulhada, dados_cifrado from credenciais_serpro where empresa_id = ?",
+                            (empresa_id,)).fetchone()
+        return cofre.abrir_campos(empresa_id, "serpro", dict(r), mestra) if r else None
 
     # -------------------------------------------------------------------- uso
 

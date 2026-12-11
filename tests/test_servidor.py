@@ -178,7 +178,8 @@ def test_mcp_lista_calculo_so_leitura_e_emissao_marcada_como_escrita(porta):
     ferramentas = {f["name"]: f["annotations"]["readOnlyHint"] for f in r["result"]["tools"]}
     assert st == 200 and ferramentas == {"calcular_cbs_ibs": True, "tabelas_cbs_ibs": True, "aliquotas_referencia": True,
                                          "classificar_nbs": True, "versao_motor": True, "listar_empresas": True, "editar_empresa": False, "conferir_nfse": True, "emitir_nfse": False, "cancelar_nfse": False,
-                                         "cancelar_nfe": False, "cadastro_nfe": False, "emitir_nfe_entrada_estorno": False, "emitir_nfe": False, "listar_nfe": True, "listar_notas": True,
+                                         "cancelar_nfe": False, "cadastro_nfe": False, "emitir_nfe_entrada_estorno": False, "emitir_nfe": False, "listar_nfe": True, "nfe_recebidas_sincronizar": False,
+                                         "nfe_recebidas_listar": True, "serpro_testar": True, "serpro_chamar": False, "listar_notas": True,
                                          "baixar_pdf_nfse": True, "baixar_pdf_nfe": True}
 
 
@@ -267,8 +268,9 @@ def test_fotos_da_pagina_saem_de_img_como_webp_e_so_essa_pasta_abre(porta):
 def test_toda_foto_da_pagina_existe_e_tem_credito_no_rodape():
     import re as _re
     html = (servidor.WEB / "index.html").read_text()
-    fotos = set(_re.findall(r"/img/([a-z]+)-\d+\.webp", html))
-    assert fotos and all((servidor.WEB / "img" / f"{f}-960.webp").exists() or any((servidor.WEB / "img").glob(f"{f}-*.webp")) for f in fotos)
+    # 09/12: a capa (og:image) é print da própria página, arte da Genesis: não entra na regra de crédito de foto de banco.
+    fotos = set(_re.findall(r"/img/([a-z]+)-\d+\.webp", html)) - {"capa"}
+    assert all((servidor.WEB / "img" / f"{f}-960.webp").exists() or any((servidor.WEB / "img").glob(f"{f}-*.webp")) for f in fotos)
     for usado in _re.findall(r'/img/([a-z\-0-9]+\.webp)', html):
         assert (servidor.WEB / "img" / usado).is_file(), usado
     import json as _json
@@ -320,3 +322,29 @@ def test_pagina_sem_a_assinatura_da_genesis():
     assert 'class="por-genesis"' in html and 'class="assinatura"' in html
     css = (servidor.WEB / "landing.css").read_text()
     assert "--marca: #35C6F4" in css and "--fundo: #000" in css
+
+
+def test_paginas_publicas_seguem_as_regras_de_site_do_filipe(porta):
+    # Filipe, 09/12 (visual v2): título na Unbounded da marca, selo "Feito pela Genesis" no fim das duas páginas,
+    # nada de Instrument Serif (lei de 04/12) nem do rótulo mono em caixa alta em cima do título.
+    for pagina, css in (("index.html", "landing.css"), ("calculadora.html", "calc.css")):
+        html = (servidor.WEB / pagina).read_text(encoding="utf-8")
+        estilo = (servidor.WEB / css).read_text(encoding="utf-8")
+        assert "Feito pela" in html and 'class="assinatura"' in html, pagina
+        assert "url(unbounded-var.woff2)" in estilo, css
+        assert "instrument" not in (html + estilo).lower(), pagina
+        assert 'class="rotulo' not in html and 'class="selo"' not in html, pagina
+    st, corpo, cab = _req(porta + "/unbounded-var.woff2")
+    assert st == 200 and cab["Content-Type"] == "font/woff2" and corpo[:4] == b"wOF2"
+    st, corpo, cab = _req(porta + "/three.js")
+    assert st == 200 and cab["Content-Type"].startswith("text/javascript")
+
+
+def test_planos_da_pagina_saem_mesmo_com_o_cadastro_desligado(porta):
+    # 09/12: com o cadastro desligado, /conta/planos dava 503 e a seção de preços mostrava "não carregaram".
+    import json as _json
+    st, corpo, _ = _req(porta + "/conta/planos")
+    assert st == 200
+    dados = _json.loads(corpo)
+    assert dados["planos"][0]["preco_mes"] == 0 and len(dados["planos"]) >= 2
+    assert _req(porta + "/conta/eu")[0] == 503

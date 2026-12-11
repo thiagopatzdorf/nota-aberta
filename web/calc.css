@@ -1,0 +1,61 @@
+/* Calculadora no visual da página (v2, 09/12): preto, azul da marca, Unbounded nos títulos. Fica depois do estilo.css
+   e vale só com <body class="calc">: o painel logado continua usando o estilo.css sozinho. */
+@font-face { font-family: Unbounded; src: url(unbounded-var.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: Manrope; src: url(manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+body.calc {
+  --fundo: #000; --cartao: #07090C; --texto: #F4F7F8; --suave: rgba(244, 247, 248, .62); --borda: rgba(244, 247, 248, .12);
+  --marca: #35C6F4; --marca-texto: #000; --marca-claro: rgba(53, 198, 244, .1); --erro: #ff8a85; --erro-fundo: #2a1414;
+  --aviso: #f2c063; --aviso-fundo: #2a2210; --raio: 22px;
+  color-scheme: dark; background: #000; color: var(--texto);
+  font: 400 16px/1.6 Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.calc h1, .calc h2 { font-family: Unbounded, system-ui, sans-serif; font-weight: 300; letter-spacing: -.035em; }
+.calc .caixa { max-width: 1000px; padding: 0 24px; }
+
+.barra-calc { position: sticky; top: 0; z-index: 10; background: rgba(0, 0, 0, .72); border-bottom: 1px solid var(--borda);
+  backdrop-filter: saturate(140%) blur(14px); -webkit-backdrop-filter: saturate(140%) blur(14px); }
+.nav-calc { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.calc .marca { display: inline-flex; align-items: center; gap: 10px; font: 700 1rem/1 Unbounded, sans-serif; letter-spacing: -.03em;
+  color: var(--texto); text-decoration: none; }
+.calc .marca::before { content: none; }
+.calc .marca-sinal { width: 20px; height: 26px; color: var(--marca); }
+.calc .marca-sinal .dobra { fill: #9BE3FA; }
+.nav-calc-links { display: inline-flex; align-items: center; gap: 22px; font-size: .92rem; }
+.nav-calc-links a:not(.botao) { color: var(--suave); text-decoration: none; }
+.nav-calc-links a:not(.botao):hover { color: var(--texto); }
+.calc .botao, .calc a.botao, .calc button { background: var(--texto); color: #000; border: 1px solid var(--texto); border-radius: 999px; font-weight: 700; }
+.calc .nav-calc .botao { padding: 8px 18px; font-size: .9rem; text-decoration: none; }
+.calc button.secundario { background: transparent; color: var(--texto); border-color: var(--borda); }
+.calc button.secundario:hover:not(:disabled) { border-color: rgba(244, 247, 248, .4); }
+.calc button:hover:not(:disabled), .calc .botao:hover { box-shadow: none; }
+
+.cabeca { padding: clamp(48px, 8vw, 88px) 24px 36px; }
+.cabeca h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.05; margin: 0 0 16px; }
+.cabeca .sub { color: var(--suave); font-size: 1.1rem; }
+.cabeca .versao { margin-top: 14px; color: var(--suave); font-size: .85rem; opacity: 1; }
+
+.calc .cartao { background: var(--cartao); border: 1px solid var(--borda); box-shadow: none; }
+.calc .cartao h2 { font-size: 1.1rem; }
+.calc input, .calc select { background: #000; color: var(--texto); border-color: var(--borda); }
+.calc input:focus, .calc select:focus { border-color: var(--marca); box-shadow: 0 0 0 3px rgba(53, 198, 244, .18); }
+.calc .item { border-color: var(--borda); }
+.calc .totais div { background: var(--marca-claro); }
+.calc .totais .destaque { background: var(--marca); color: #000; }
+.calc table th { text-transform: none; letter-spacing: 0; font-size: .85rem; }
+.calc a { color: var(--marca); }
+.calc pre { background: #000; }
+
+.dobravel > summary { list-style: none; font: 700 1.05rem/1.3 Unbounded, sans-serif; letter-spacing: -.02em; color: var(--texto);
+  display: flex; justify-content: space-between; }
+.dobravel > summary::-webkit-details-marker { display: none; }
+.dobravel > summary::after { content: "+"; color: var(--marca); font-weight: 400; }
+.dobravel[open] > summary { margin-bottom: 14px; }
+.dobravel[open] > summary::after { content: "−"; }
+.calc details { margin-top: 0; }
+
+.calc .aviso { margin: 8px 0 0; font-size: .8rem; }
+.calc .assinatura { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 26px 0 34px; padding-top: 20px;
+  border-top: 1px solid var(--borda); color: var(--texto); text-decoration: none; font-size: .75rem; letter-spacing: .02em; opacity: .85; }
+.calc .assinatura-gs { width: 18px; height: 18px; }
+.calc .assinatura-nome { height: 10px; width: 72px; }
+@media (max-width: 420px) { .nav-calc-links a:not(.botao) { display: none; } }

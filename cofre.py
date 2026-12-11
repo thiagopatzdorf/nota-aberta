@@ -79,3 +79,20 @@ def abrir(empresa_id: str, registro: dict, mestra: bytes) -> tuple[bytes, str]:
     pfx = _decifrar(chave_dados, registro["pfx_cifrado"], f"pfx:{empresa_id}")
     senha = _decifrar(chave_dados, registro["senha_cifrada"], f"senha:{empresa_id}").decode()
     return pfx, senha
+
+
+def guardar_campos(empresa_id: str, rotulo: str, campos: dict[str, str], mestra: bytes) -> dict[str, bytes]:
+    """Credencial de texto da empresa (hoje: a do Integra Contador do SERPRO) no mesmo envelope do certificado.
+
+    O AAD leva o rótulo e o id da empresa: a credencial de uma empresa colada na linha de outra, ou a de um serviço no
+    lugar da de outro, não abre."""
+    import json
+    chave_dados = AESGCM.generate_key(bit_length=256)
+    return {"chave_embrulhada": embrulhar(chave_dados, empresa_id, mestra),
+            "dados_cifrado": _cifrar(chave_dados, json.dumps(campos).encode(), f"{rotulo}:{empresa_id}")}
+
+
+def abrir_campos(empresa_id: str, rotulo: str, registro: dict, mestra: bytes) -> dict[str, str]:
+    import json
+    chave_dados = desembrulhar(registro["chave_embrulhada"], empresa_id, mestra)
+    return json.loads(_decifrar(chave_dados, registro["dados_cifrado"], f"{rotulo}:{empresa_id}"))

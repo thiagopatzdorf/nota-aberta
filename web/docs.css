@@ -1,15 +1,52 @@
-/* Página /docs (gerada por docs.py). Usa as cores do estilo.css. */
-.docs { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
-.docs h1 { font-size: 2rem; margin: 16px 0 8px; }
-.docs h2 { margin-top: 40px; }
-.docs pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--marca-claro); font-size: .85rem; }
-.docs code { overflow-wrap: anywhere; }
-.docs pre code { overflow-wrap: normal; }
-.ferramenta { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
-.ferramenta summary { cursor: pointer; }
-.ferramenta ul { margin: 6px 0 0; padding-left: 18px; font-size: .9rem; }
-.ferramenta em { font-style: normal; font-size: .75rem; opacity: .75; }
-.rolar { overflow-x: auto; }
-.rotas { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 560px; }
-.rotas th, .rotas td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); vertical-align: top; }
-.rodape-docs { margin-top: 40px; font-size: .85rem; opacity: .75; }
+/* Página /docs (gerada por docs.py) no visual da página principal (landing.css vem antes). 09/12: era uma página
+   branca de outro estilo. Índice preso à esquerda no computador, blocos de código como janelas escuras. */
+.docs-topo { padding: clamp(56px, 8vw, 100px) 0 clamp(36px, 5vw, 56px);
+  background: radial-gradient(70% 90% at 80% 0%, rgba(53, 198, 244, .16), transparent 70%); border-bottom: 1px solid var(--linha); }
+.docs-topo h1 { font-size: clamp(2.6rem, 6vw, 4.6rem); letter-spacing: -.045em; }
+.docs-topo .lead { margin: 18px 0 34px; max-width: 60ch; }
+.docs-atalhos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.docs-atalhos a { display: grid; gap: 4px; padding: 20px 22px; border-radius: var(--raio-p); text-decoration: none; border: 1px solid var(--linha);
+  background: linear-gradient(165deg, rgba(20, 52, 78, .5), rgba(4, 12, 21, .92) 60%); transition: border-color .25s, transform .25s cubic-bezier(.23, 1, .32, 1); }
+.docs-atalhos a:hover { border-color: rgba(53, 198, 244, .45); transform: translateY(-2px); }
+.docs-atalhos b { font: 400 1.1rem/1.2 var(--titulo); letter-spacing: -.02em; }
+.docs-atalhos span { color: var(--suave); font-size: .88rem; }
+.docs-grade { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 56px; align-items: start; padding-top: 48px; }
+.docs-indice { position: sticky; top: 88px; display: grid; gap: 2px; font-size: .9rem; }
+.docs-indice a { color: var(--suave); text-decoration: none; padding: 7px 12px; border-left: 1px solid var(--linha); transition: color .2s, border-color .2s; }
+.docs-indice a:hover { color: var(--tinta); border-left-color: var(--marca); }
+.docs { min-width: 0; max-width: 860px; color: rgba(244, 247, 248, .82); }
+.docs h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 64px 0 16px; padding-top: 24px; border-top: 1px solid var(--linha); scroll-margin-top: 80px; color: var(--tinta); }
+.docs h2:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+.docs h3 { font-size: 1.1rem; font-weight: 500; margin: 32px 0 10px; scroll-margin-top: 80px; color: var(--tinta); }
+.docs p, .docs li { line-height: 1.7; }
+.docs p + p { margin-top: 12px; }
+.docs ol, .docs > ul { padding-left: 22px; display: grid; gap: 8px; }
+.docs a { color: var(--marca-clara); }
+.docs code { font-size: .86em; padding: 2px 6px; border-radius: 6px; background: rgba(53, 198, 244, .1); color: var(--marca-clara); overflow-wrap: anywhere; }
+.docs pre { margin: 14px 0; padding: 20px 22px; border-radius: var(--raio-p); background: #030910; border: 1px solid var(--linha); overflow-x: auto;
+  font-size: .84rem; line-height: 1.75; box-shadow: 0 20px 50px rgba(0, 0, 0, .35); }
+.docs pre code { padding: 0; background: none; color: rgba(244, 247, 248, .85); overflow-wrap: normal; }
+.ferramenta { border: 1px solid var(--linha); border-radius: var(--raio-p); padding: 14px 18px; margin: 10px 0; background: rgba(7, 15, 25, .6); transition: border-color .2s; }
+.ferramenta[open], .ferramenta:hover { border-color: rgba(53, 198, 244, .35); }
+.ferramenta summary { cursor: pointer; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; list-style: none; }
+.ferramenta summary::-webkit-details-marker { display: none; }
+.ferramenta summary::after { content: "+"; margin-left: auto; color: var(--marca); transition: transform .25s; }
+.ferramenta[open] summary::after { transform: rotate(45deg); }
+.ferramenta summary code { font-size: .92rem; }
+.etiqueta { font-size: .76rem; color: var(--suave); }
+.etiqueta + .etiqueta::before { content: "· "; }
+.ferramenta p { margin: 12px 0 6px; }
+.ferramenta ul { margin: 6px 0 0; padding-left: 18px; font-size: .9rem; display: grid; gap: 4px; }
+.ferramenta em { font-style: normal; font-size: .75rem; color: var(--marca); }
+.rolar { overflow-x: auto; border: 1px solid var(--linha); border-radius: var(--raio-p); margin: 14px 0; }
+.rotas { width: 100%; border-collapse: collapse; font-size: .88rem; min-width: 620px; }
+.rotas th { color: var(--suave); font-weight: 600; background: rgba(7, 15, 25, .8); }
+.rotas th, .rotas td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+.rotas tr:last-child td { border-bottom: 0; }
+.rotas td:first-child code { color: var(--marca); background: none; padding: 0; font-weight: 700; }
+.rodape-docs { margin-top: 56px; font-size: .85rem; color: var(--suave); }
+@media (max-width: 900px) {
+  .docs-atalhos { grid-template-columns: 1fr 1fr; }
+  .docs-grade { grid-template-columns: 1fr; gap: 0; }
+  .docs-indice { display: none; }
+}

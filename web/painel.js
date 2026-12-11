@@ -242,7 +242,7 @@ function abrirEmpresa(e, aba) {
     limparEmissao();
     if (!$("#nfe-itens").children.length) linhaItem();
   }
-  dadosFiscais(e); certificadoEstado(e); campoSimples();
+  dadosFiscais(e); certificadoEstado(e); serproEstado(e); campoSimples();
   conferirTomador(false);
   if (aba === "notas" || nova) { notas(e.id).catch(() => {}); notasNfe(e.id).catch(() => {}); }
   if (nova) carregarNfe(e.id).catch(() => {});
@@ -337,6 +337,53 @@ $("#b-apagar-cert").onclick = async () => {
     html: `O certificado da <strong>${esc(e.razao)}</strong> sai do cofre e as notas dela param até alguém enviar outro.` }))) return;
   await api("DELETE", `/conta/empresas/${e.id}/certificado`);
   AVISO = "Certificado apagado do cofre."; await carregar();
+};
+
+// ================================================================ acesso ao SERPRO (Integra Contador)
+// A credencial vai uma vez para o servidor e nunca volta: a tela só sabe se existe e quando foi guardada.
+function serproEstado(e) {
+  const s = e.serpro;
+  $("#serpro-estado").innerHTML = s ? `<dl class="ficha"><div><dt>Guardado em</dt><dd>${esc(data(s.guardado))}</dd></div></dl>`
+    : '<p class="dica">Ainda sem acesso ao SERPRO para esta empresa.</p>';
+  $("#b-serpro").textContent = s ? "Trocar acesso ao SERPRO" : "Guardar acesso ao SERPRO";
+  $("#b-apagar-serpro").hidden = !s;
+  $("#b-testar-serpro").hidden = !s;
+}
+// Autentica de verdade no SERPRO: é a única prova de que certificado, chave e contrato fecham.
+async function testarSerpro(e) {
+  try {
+    await api("POST", `/conta/empresas/${e.id}/serpro/testar`, {});
+    return "Conexão com o SERPRO funcionando.";
+  } catch (err) {
+    return `O SERPRO não aceitou: ${err.message}`;
+  }
+}
+$("#b-testar-serpro").onclick = async () => {
+  const b = $("#b-testar-serpro"); b.disabled = true; b.textContent = "Testando…";
+  try { AVISO = await testarSerpro(EMP); await carregar(); } finally { b.disabled = false; b.textContent = "Testar conexão"; }
+};
+$("#f-serpro").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const f = ev.target, caixa = $(".alerta-erro", f), e = EMP;
+  esconder(caixa);
+  if (!obrigatoriosOk(f)) return;
+  const b = $("#b-serpro"); b.disabled = true;
+  try {
+    await api("POST", `/conta/empresas/${e.id}/serpro`, { consumer_key: f.consumer_key.value, consumer_secret: f.consumer_secret.value });
+    f.reset();
+    AVISO = e.certificado ? `Acesso ao SERPRO guardado no cofre. ${await testarSerpro(e)}`
+      : "Acesso ao SERPRO guardado no cofre. Falta o certificado A1 desta empresa para conectar.";
+    await carregar();
+  } catch (err) {
+    mostrarErro(caixa, "O acesso ao SERPRO não foi guardado", [{ mensagem: err.message }]);
+  } finally { b.disabled = false; }
+};
+$("#b-apagar-serpro").onclick = async () => {
+  const e = EMP;
+  if (!(await confirmar({ titulo: "Apagar o acesso ao SERPRO?", botao: "Apagar acesso",
+    html: `A credencial do Integra Contador da <strong>${esc(e.razao)}</strong> sai do cofre.` }))) return;
+  await api("DELETE", `/conta/empresas/${e.id}/serpro`);
+  AVISO = "Acesso ao SERPRO apagado do cofre."; await carregar();
 };
 
 // ================================================================ aba Notas emitidas

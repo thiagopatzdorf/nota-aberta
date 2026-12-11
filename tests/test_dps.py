@@ -57,6 +57,12 @@ def test_xml_e_bem_formado_e_escapa_texto_do_usuario():
     assert raiz.findtext(".//n:dhEmi", namespaces=NFSE) == "2026-11-18T12:30:00-03:00"
 
 
+def test_descricao_com_varias_linhas_da_caixa_do_painel_sai_numa_linha_so_no_xml():
+    _, xml = _montar(descricao="Manutenção mensal\r\n  do site\n\tcom hospedagem")
+    raiz = lxml.fromstring(xml.encode())
+    assert raiz.findtext(".//n:xDescServ", namespaces=NFSE) == "Manutenção mensal do site com hospedagem"
+
+
 def test_producao_restrita_poe_cnbs_antes_da_descricao_e_exige_finnfse():
     _, restrita = _montar(producao=False)
     _, producao = _montar(producao=True)
@@ -153,8 +159,41 @@ def test_ibscbs_na_producao_restrita_vai_no_esquema_1_02_sem_finnfse_e_com_cst_d
     inf = lxml.fromstring(xml.encode()).find("n:infDPS", NFSE)
     assert [lxml.QName(f).localname for f in inf][-2:] == ["valores", "IBSCBS"]
     grupo = inf.find("n:IBSCBS", NFSE)
-    assert [lxml.QName(f).localname for f in grupo] == ["indFinal", "cIndOp", "indDest", "valores"]
+    assert [lxml.QName(f).localname for f in grupo] == ["indFinal", "cIndOp", "valores"]
     assert grupo.findtext("n:valores/n:trib/n:CST", namespaces=NFSE) == "000"
+
+
+XSD_RESTRITA = Path(__file__).parent / "xsd" / "producao-restrita-20261208" / "DPS_v1.02.xsd"
+XSD_RESTRITA_EVENTO = Path(__file__).parent / "xsd" / "producao-restrita-20261208" / "pedRegEvento_v1.02.xsd"
+
+
+def _assinada(**kw):
+    chave, cert, _ = pkcs12.load_key_and_certificates(fazer_pfx(), SENHA.encode())
+    return lxml.fromstring(dps.assinar(_montar(**kw)[1], chave, cert).encode())
+
+
+@pytest.mark.parametrize("kw", [{}, {"ibscbs": G}, {"ibscbs": dps.IbsCbs("000", "000001", "100301", ind_dest="1")}],
+                         ids=["sem-ibscbs", "com-ibscbs", "destinatario-outro"])
+def test_dps_da_producao_restrita_passa_no_xsd_oficial_de_08_12_2026(kw):
+    # Pacote esquemas-xsd-producao-restrita-20261208.zip do gov.br/nfse (NT 009 v1.02), sem alteração. Em 04/12 toda
+    # DPS reprovava em serv ("Expected is indDest"); em 11/12, no atributo versao ("1.01" fora do pattern 1\.02).
+    esquema = lxml.XMLSchema(lxml.parse(str(XSD_RESTRITA)))
+    doc = _assinada(**kw)
+    assert esquema.validate(doc), [e.message for e in esquema.error_log]
+
+
+def test_inddest_fica_na_raiz_entre_toma_e_serv_e_fora_do_grupo_ibscbs():
+    inf = lxml.fromstring(_montar(ibscbs=dps.IbsCbs("000", "000001", "100301", ind_dest="1"))[1].encode()).find("n:infDPS", NFSE)
+    nomes = [lxml.QName(f).localname for f in inf]
+    assert nomes[nomes.index("toma") + 1:nomes.index("serv")] == ["indDest"]
+    assert inf.findtext("n:indDest", namespaces=NFSE) == "1"
+    assert inf.find("n:IBSCBS/n:indDest", NFSE) is None
+    assert lxml.fromstring(_montar()[1].encode()).findtext("n:infDPS/n:indDest", namespaces=NFSE) == "0"
+
+
+def test_producao_nao_recebe_inddest_na_raiz_enquanto_valida_o_esquema_antigo():
+    inf = lxml.fromstring(_montar(producao=True, ibscbs=G)[1].encode()).find("n:infDPS", NFSE)
+    assert inf.find("n:indDest", NFSE) is None
 
 
 def test_sem_classificacao_a_dps_nao_leva_o_grupo_ibscbs():
@@ -242,3 +281,20 @@ def test_regime_especial_fora_da_enumeracao_do_xsd_recusa_a_dps():
 def test_tomador_com_o_cnpj_da_propria_empresa_e_recusado_antes_de_ir_ao_governo():
     with pytest.raises(dps.DpsInvalida, match="própria empresa"):
         _montar(tomador=dps.Tomador(P_SIMPLES.cnpj, "M D DE AZEVEDO", email=""))
+
+
+def test_producao_restrita_manda_versao_1_02_e_producao_segue_1_01():
+    # NT 009 v1.02: o TVerNFSe da produção restrita aceita só 1.02; a produção ainda valida o leiaute 1.01.
+    assert lxml.fromstring(_montar()[1].encode()).get("versao") == "1.02"
+    assert lxml.fromstring(_montar(producao=True)[1].encode()).get("versao") == "1.01"
+
+
+def test_cancelamento_da_producao_restrita_passa_no_xsd_oficial_de_08_12_2026():
+    chave, cert, _ = pkcs12.load_key_and_certificates(fazer_pfx(), SENHA.encode())
+    xml = dps.cancelamento(producao=False, cnpj=CNPJ, chave="1" * 50, motivo_codigo="1", motivo="erro na emissao",
+                           em=EMISSAO)
+    doc = lxml.fromstring(dps.assinar(xml, chave, cert).encode())
+    esquema = lxml.XMLSchema(lxml.parse(str(XSD_RESTRITA_EVENTO)))
+    assert esquema.validate(doc), [e.message for e in esquema.error_log]
+    assert dps.cancelamento(producao=True, cnpj=CNPJ, chave="1" * 50, motivo_codigo="1", motivo="x",
+                            em=EMISSAO).count('versao="1.01"') == 1

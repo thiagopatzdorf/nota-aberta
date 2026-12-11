@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import urllib.parse
 from collections.abc import Callable
 
 VERSOES = ("2025-06-18", "2025-03-26", "2024-11-05")
@@ -209,6 +210,47 @@ CONTA_FERRAMENTAS = [
                     "traz `pdf_url`: link do DANFE que abre sem login e vence em 7 dias (`pdf_url_vence`, unix).",
      "inputSchema": {"type": "object", "required": ["empresa_id"], "properties": {"empresa_id": {"type": "string"}}},
      "annotations": {"readOnlyHint": True, "openWorldHint": False}},
+    {"name": "nfe_recebidas_sincronizar",
+     "description": "Baixa da SEFAZ (Distribuição DF-e do Ambiente Nacional, com o A1 da empresa) as NF-e que fornecedores "
+                    "emitiram CONTRA o CNPJ da empresa, e manda a Ciência da Operação (uma vez por chave) para o XML "
+                    "completo, com as duplicatas, chegar numa sincronização seguinte. status: ok, aguardar (a SEFAZ pede "
+                    "1 hora sem consulta quando não há nada novo: veja proxima_consulta_em), sefaz_sem_resposta ou "
+                    "sefaz_recusou. Devolve novas, completadas, manifestadas, ciencias_pendentes, ult_nsu e max_nsu.",
+     "inputSchema": {"type": "object", "required": ["empresa_id"], "properties": {"empresa_id": {"type": "string"}}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True, "openWorldHint": True}},
+    {"name": "nfe_recebidas_listar",
+     "description": "NF-e recebidas (de fornecedores) já baixadas por nfe_recebidas_sincronizar, por data de emissão: chave, "
+                    "emitente, número, série, valor, situacao (autorizada, cancelada, denegada), completa (false = só o "
+                    "resumo, sem duplicatas ainda) e duplicatas [{numero, vencimento, valor}]. Não fala com a SEFAZ.",
+     "inputSchema": {"type": "object", "required": ["empresa_id"],
+                     "properties": {"empresa_id": {"type": "string"},
+                                    "desde": {"type": "string", "description": "AAAA-MM-DD (emissão a partir de)"},
+                                    "limite": {"type": "integer", "description": "1 a 1000, padrão 200"}}},
+     "annotations": {"readOnlyHint": True, "openWorldHint": False}},
+    {"name": "serpro_testar",
+     "description": "Autentica no Integra Contador do SERPRO com o e-CNPJ A1 e a Consumer Key/Secret que a empresa "
+                    "contratante guardou no cofre. É a prova de que certificado, credencial e contrato estão certos. "
+                    "Devolve autenticado e expira_em_s.",
+     "inputSchema": {"type": "object", "required": ["empresa_id"], "properties": {"empresa_id": {"type": "string"}}},
+     "annotations": {"readOnlyHint": True, "openWorldHint": True}},
+    {"name": "serpro_chamar",
+     "description": "Chama um serviço do Integra Contador (SERPRO) em nome da empresa contratante (empresa_id): "
+                    "endpoint (Apoiar, Consultar, Declarar, Emitir, Monitorar), id_sistema, id_servico e versao_sistema "
+                    "do catálogo do SERPRO, contribuinte (CPF ou CNPJ do cliente com procuração no e-CAC), dados (objeto "
+                    "ou texto JSON do serviço) e autor (opcional; padrão = contratante). Declarar transmite à Receita e "
+                    "pede confirmar=true. Cada chamada é cobrada pelo SERPRO no contrato do cliente. Devolve http_status "
+                    "e a resposta do SERPRO como veio.",
+     "inputSchema": {"type": "object", "required": ["empresa_id", "endpoint", "contribuinte", "id_sistema", "id_servico",
+                                                    "versao_sistema"],
+                     "properties": {"empresa_id": {"type": "string"},
+                                    "endpoint": {"type": "string", "enum": ["Apoiar", "Consultar", "Declarar", "Emitir",
+                                                                            "Monitorar"]},
+                                    "contribuinte": {"type": "string"}, "autor": {"type": "string"},
+                                    "id_sistema": {"type": "string"}, "id_servico": {"type": "string"},
+                                    "versao_sistema": {"type": "string"},
+                                    "dados": {"description": "objeto ou texto JSON do serviço"},
+                                    "confirmar": {"type": "boolean"}}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": True}},
     {"name": "listar_notas",
      "description": "Últimas NFS-e da empresa, com status, chave de acesso e erros. Cada nota emitida traz `pdf_url`: "
                     "link do DANFSe oficial (PDF da Receita) que abre sem login e vence em 7 dias (`pdf_url_vence`, unix); "
@@ -292,8 +334,23 @@ def executar_conta(nome: str, args: dict, conta) -> object:
                               {"justificativa": str(args.get("justificativa", "")), "confirmar": args.get("confirmar") is True})
     elif nome == "listar_nfe":
         status, dados = conta("GET", f"/conta/empresas/{eid}/nfe", None)
+    elif nome == "nfe_recebidas_sincronizar":
+        status, dados = conta("POST", f"/conta/empresas/{eid}/nfe/recebidas/sincronizar", {})
+    elif nome == "nfe_recebidas_listar":
+        filtro = {}
+        if args.get("desde"):
+            filtro["desde"] = _data({"data": args["desde"]})
+        if args.get("limite") is not None:
+            filtro["limite"] = _inteiro(args, "limite")
+        status, dados = conta("GET", f"/conta/empresas/{eid}/nfe/recebidas"
+                                     + (f"?{urllib.parse.urlencode(filtro)}" if filtro else ""), None)
     elif nome == "listar_notas":
         status, dados = conta("GET", f"/conta/empresas/{eid}/notas", None)
+    elif nome == "serpro_testar":
+        status, dados = conta("POST", f"/conta/empresas/{eid}/serpro/testar", {})
+    elif nome == "serpro_chamar":
+        status, dados = conta("POST", f"/conta/empresas/{eid}/serpro/chamar",
+                              {k: v for k, v in args.items() if k != "empresa_id"})
     elif nome in ("baixar_pdf_nfse", "baixar_pdf_nfe"):
         nid = str(args.get("nota_id", ""))
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", nid):

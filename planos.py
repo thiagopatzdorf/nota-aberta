@@ -28,6 +28,11 @@ def sob_medida(arquivo: Path = ARQUIVO) -> dict:
     return json.loads(arquivo.read_text(encoding="utf-8")).get("sob_medida") or {}
 
 
+def comparativo(arquivo: Path = ARQUIVO) -> dict:
+    """Tabela lado a lado com o concorrente (fonte e data da leitura dentro do JSON)."""
+    return json.loads(arquivo.read_text(encoding="utf-8")).get("comparativo") or {}
+
+
 def por_id(planos: list[dict]) -> dict[str, dict]:
     return {p["id"]: p for p in planos}
 

@@ -10,7 +10,8 @@ produção. Mantidas as regras que ele aprendeu pagando:
   - horário de Brasília fixo em -03:00 (sem horário de verão desde 2019);
   - grupo IBSCBS (Reforma Tributária) em dois formatos, medidos na Sefin em 20/11/2026: a produção ainda valida o
     esquema anterior (finNFSe dentro do grupo e CST/cClassTrib dentro de gIBSCBS); a produção restrita, o 1.02 (sem
-    finNFSe no grupo e CST/cClassTrib direto em trib). Quem calcula CBS e IBS na nota é a Sefin; a DPS só classifica.
+    finNFSe no grupo e CST/cClassTrib direto em trib; desde o XSD de 24/11/2026, indDest fora do grupo, na raiz do
+    infDPS entre toma e serv, obrigatório até sem o grupo). Quem calcula CBS e IBS na nota é a Sefin; a DPS só classifica.
 """
 from __future__ import annotations
 
@@ -26,7 +27,15 @@ from cryptography.hazmat.primitives.asymmetric import padding
 NS = "http://www.sped.fazenda.gov.br/nfse"
 DSIG = "http://www.w3.org/2000/09/xmldsig#"
 C14N = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"
-LEIAUTE = "1.01"
+# A produção ainda valida o leiaute 1.01; a produção restrita, desde o XSD de 08/12/2026 (NT 009 v1.02), só aceita
+# versao="1.02" (TVerNFSe com pattern 1\.02) e reprova a DPS e o evento que chegam com 1.01.
+LEIAUTE_PRODUCAO = "1.01"
+LEIAUTE_RESTRITA = "1.02"
+
+
+def leiaute(producao: bool) -> str:
+    return LEIAUTE_PRODUCAO if producao else LEIAUTE_RESTRITA
+
 VER_APLIC = "nota-aberta-1"
 TIPO_CNPJ = "2"
 EVENTO_CANCELAMENTO = "101101"
@@ -97,8 +106,9 @@ def _ibscbs(g: IbsCbs | None, producao: bool) -> str:
             raise DpsInvalida(f"IBS/CBS: {nome} inválido")
     classe = [_el("CST", g.cst), _el("cClassTrib", g.cclass_trib)]
     trib = _el("trib", [_el("gIBSCBS", classe)] if producao else classe)
+    # Esquema de 24/11/2026 da produção restrita: indDest saiu do grupo e virou obrigatório na raiz do infDPS (montar).
     return _el("IBSCBS", [_el("finNFSe", "0") if producao else "", _el("indFinal", g.ind_final), _el("cIndOp", g.cind_op),
-                          _el("indDest", g.ind_dest), _el("valores", [trib])])
+                          _el("indDest", g.ind_dest) if producao else "", _el("valores", [trib])])
 
 
 def _tributos(r: Retencoes, prestador: Prestador, valor_centavos: int) -> tuple[str, str]:
@@ -206,7 +216,9 @@ def montar(*, producao: bool, prestador: Prestador, serie: str, numero: int, emi
         raise DpsInvalida("regime especial de tributação fora do leiaute (0 a 6 ou 9)")
     if prestador.inscricao_municipal and not re.fullmatch(r"[A-Za-z0-9]{1,15}", prestador.inscricao_municipal):
         raise DpsInvalida("inscrição municipal tem de 1 a 15 letras ou dígitos")
-    desc = descricao.strip()[:2000]
+    # A caixa da descrição no painel virou de várias linhas (11/12); quebra de linha e tab são caracteres de controle
+    # que o padrão do xDescServ não aceita, então viram um espaço antes de assinar.
+    desc = re.sub(r"\s*[\r\n\t]+\s*", " ", descricao.strip())[:2000]
     cserv = ([_el("cTribNac", codigo_servico), _el("xDescServ", desc), _opt("cNBS", nbs)] if producao
              else [_el("cTribNac", codigo_servico), _opt("cNBS", nbs), _el("xDescServ", desc)])
     tot = (_el("totTrib", [_el("pTotTribSN", prestador.aliquota_simples or "0")]) if me_epp
@@ -240,12 +252,15 @@ def montar(*, producao: bool, prestador: Prestador, serie: str, numero: int, emi
                       _el("regTrib", [_el("opSimpNac", OP_SIMPLES[prestador.regime]),
                                       _el("regApTribSN", "1") if me_epp else "", _el("regEspTrib", prestador.regime_especial)])]),
         toma,
+        # Produção restrita (XSD de 24/11/2026): indDest obrigatório aqui, entre toma e serv, com ou sem IBSCBS; sem ele
+        # a Sefin recusa toda DPS (E1235). Relato de quem emitia em homologação, 04/12/2026. A produção ainda não o aceita.
+        "" if producao else _el("indDest", ibscbs.ind_dest if ibscbs else "0"),
         _el("serv", [_el("locPrest", [_el("cLocPrestacao", prestador.municipio_ibge)]), _el("cServ", cserv)]),
         _el("valores", [_el("vServPrest", [_el("vServ", _centavos(valor_centavos))]),
                         _el("trib", [trib_mun, trib_fed, tot])]),
         grupo_rtc,
     ])
-    return ident, (f'<?xml version="1.0" encoding="UTF-8"?><DPS xmlns="{NS}" versao="{LEIAUTE}">'
+    return ident, (f'<?xml version="1.0" encoding="UTF-8"?><DPS xmlns="{NS}" versao="{leiaute(producao)}">'
                    f'<infDPS Id="{ident}">{corpo}</infDPS></DPS>')
 
 
@@ -260,7 +275,7 @@ def cancelamento(*, producao: bool, cnpj: str, chave: str, motivo_codigo: str, m
         _el(f"e{EVENTO_CANCELAMENTO}", [_el("xDesc", "Cancelamento de NFS-e"), _el("cMotivo", motivo_codigo),
                                         _el("xMotivo", motivo.strip().ljust(15, ".")[:255])]),
     ])
-    return (f'<?xml version="1.0" encoding="UTF-8"?><pedRegEvento xmlns="{NS}" versao="{LEIAUTE}">'
+    return (f'<?xml version="1.0" encoding="UTF-8"?><pedRegEvento xmlns="{NS}" versao="{leiaute(producao)}">'
             f'<infPedReg Id="PRE{chave}{EVENTO_CANCELAMENTO}">{corpo}</infPedReg></pedRegEvento>')
 
 

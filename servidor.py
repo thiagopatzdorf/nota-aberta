@@ -407,6 +407,13 @@ class Porta(BaseHTTPRequestHandler):
 
     def _conta(self):
         if CONTA is None:
+            # 09/12: a lista de planos é pública e só lê o planos.json; sem ela a seção de preços da página ficava
+            # "Os planos não carregaram" em todo servidor com o cadastro desligado.
+            if self.path.partition("?")[0] == "/conta/planos" and self.command == "GET":
+                import planos as planos_mod
+                return self._json(200, {"planos": [p | {"checkout": planos_mod.link_checkout(p)} for p in planos_mod.carregar()],
+                                        "sob_medida": planos_mod.sob_medida(), "comparativo": planos_mod.comparativo(),
+                                        "producao": False})
             return self._json(503, {"erro": {"codigo": "conta_desligada", "mensagem": "cadastro e emissão ainda não estão ligados neste servidor"}})
         teto, chave, quem = self._teto_da_conta()
         if not teto.aceita(chave):
@@ -477,7 +484,8 @@ class Porta(BaseHTTPRequestHandler):
                 if not teto.aceita(chave):
                     return 429, {"erro": f"mais de {teto.por_minuto} pedidos por minuto {quem}"}
                 corpo_conta = json.dumps(pedido).encode() if pedido is not None else b""
-                r = CONTA.tratar(metodo, caminho, "", cab_conta, corpo_conta)
+                caminho, _, consulta = caminho.partition("?")  # ferramenta de leitura com filtro (ex.: ?desde=)
+                r = CONTA.tratar(metodo, caminho, consulta, cab_conta, corpo_conta)
                 return r.status, r.corpo
 
         status, resp = mcp.responder(corpo, chamar, conta)

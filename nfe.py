@@ -34,6 +34,47 @@ SOAP12 = "http://www.w3.org/2003/05/soap-envelope"
 AQUI = Path(__file__).resolve().parent
 SERVIDORES = json.loads((AQUI / "sefaz_nfe.json").read_text(encoding="utf-8"))
 CA_ICP = AQUI / "icp-brasil-raizes.pem"
+# Raiz "Root YR" da Let's Encrypt (geração Y, 2025), assinada pela ISRG Root X1 que todo sistema já confia. O
+# www.nfe.fazenda.gov.br (RecepcaoEvento do AN, por onde vai a Ciência da Operação) passou a usar essa cadeia em
+# out/2026 e manda só a intermediária YR2; imagem com ca-certificates anterior não fecha a cadeia e a ciência morria
+# em CERTIFICATE_VERIFY_FAILED, engolida como "sem resposta" (04/12/2026: 86 notas presas no resumo, 0 ciências).
+# Fonte: letsencrypt.org/certs/gen-y/root-yr-by-x1.pem, sha256 07:26:39:D0:...:5C:07:CF:76, vale até 02/09/2032.
+CA_EXTRAS = """\
+-----BEGIN CERTIFICATE-----
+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
+-----END CERTIFICATE-----
+"""
 XNOME_HOMOLOGACAO = "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL"
 VER_PROC = "nota-aberta-nfe-1"
 CUF = {"RO": "11", "AC": "12", "AM": "13", "RR": "14", "PA": "15", "AP": "16", "TO": "17", "MA": "21", "PI": "22",
@@ -434,8 +475,11 @@ def url_cadastro(uf: str) -> str | None:
 
 def envelope(servico: str, corpo: str) -> bytes:
     ns = f"http://www.portalfiscal.inf.br/nfe/wsdl/{WSDL[servico][0]}"
+    msg = f'<nfeDadosMsg xmlns="{ns}">{corpo}</nfeDadosMsg>'
+    if servico == "distribuicao":  # o WSDL do AN embrulha a mensagem na operação: nfeDistDFeInteresse/nfeDadosMsg
+        msg = f'<{WSDL[servico][1]} xmlns="{ns}"><nfeDadosMsg>{corpo}</nfeDadosMsg></{WSDL[servico][1]}>'
     return (f'<?xml version="1.0" encoding="utf-8"?><soap12:Envelope xmlns:soap12="{SOAP12}"><soap12:Body>'
-            f'<nfeDadosMsg xmlns="{ns}">{corpo}</nfeDadosMsg></soap12:Body></soap12:Envelope>').encode()
+            f'{msg}</soap12:Body></soap12:Envelope>').encode()
 
 
 def _resultado(resposta: bytes) -> ET.Element:
@@ -570,12 +614,97 @@ def proc_evento(evento_assinado: str, ret_xml: str) -> str:
             "</procEventoNFe>")
 
 
+# ------------------------------------------------ NF-e recebidas: Distribuição DF-e (NT 2014.002) e Ciência (210210)
+# As notas que FORNECEDORES emitiram contra o CNPJ da empresa saem do Ambiente Nacional, nunca da SEFAZ da UF: o
+# NFeDistribuicaoDFe entrega, por NSU, o resumo (resNFe) de toda nota em que o CNPJ é interessado; o XML completo
+# (procNFe) só aparece depois que o destinatário manifesta a Ciência da Operação no RecepcaoEvento do AN (cOrgao 91).
+# Endereços da nfelib 3.3 (nfe/client/v4_0/servers.py, autorizadora "AN").
+DIST_URL = {True: "https://www1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx",
+            False: "https://hom1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx"}
+EVENTO_AN_URL = {True: "https://www.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+                 False: "https://hom1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx"}
+WSDL["distribuicao"] = ("NFeDistribuicaoDFe", "nfeDistDFeInteresse")
+CIENCIA = "210210"
+CORGAO_AN = "91"
+# 573 = "Duplicidade de evento": a ciência já estava registrada (por aqui numa resposta perdida, ou por outro sistema).
+CIENCIA_REGISTRADA = ("135", "136", "573")
+DIST_COM_DOCUMENTOS, DIST_NADA, DIST_CONSUMO_INDEVIDO = "138", "137", "656"
+
+
+def dist_dfe_int(*, cnpj: str, ult_nsu: int, producao: bool, uf_autor: str) -> str:
+    """Pedido de distribuição por último NSU (distDFeInt 1.01). cUFAutor é a UF do interessado."""
+    if not cnpj_valido(cnpj):
+        raise NfeInvalida("CNPJ do interessado inválido")
+    if uf_autor not in CUF or not 0 <= int(ult_nsu) < 10**15:
+        raise NfeInvalida("UF do interessado ou NSU inválido")
+    return (f'<distDFeInt xmlns="{NS}" versao="1.01"><tpAmb>{"1" if producao else "2"}</tpAmb>'
+            f"<cUFAutor>{CUF[uf_autor]}</cUFAutor><CNPJ>{_dig(cnpj)}</CNPJ>"
+            f"<distNSU><ultNSU>{int(ult_nsu):015d}</ultNSU></distNSU></distDFeInt>")
+
+
+@dataclass
+class DocumentoDFe:
+    nsu: int
+    schema: str  # resNFe_v1.01, procNFe_v4.00, resEvento_v1.01, procEventoNFe_v1.00
+    xml: str
+
+
+@dataclass
+class Distribuicao:
+    alcancou: bool
+    cstat: str = ""
+    motivo: str = ""
+    ult_nsu: int = 0
+    max_nsu: int = 0
+    documentos: list = field(default_factory=list)
+
+
+def _nsu(texto: str) -> int:
+    d = _dig(texto)
+    return int(d) if d else 0
+
+
+def interpretar_distribuicao(ret: ET.Element) -> Distribuicao:
+    """retDistDFeInt -> documentos já abertos: cada docZip é base64 de um gzip com o XML do `schema`."""
+    import base64
+    import gzip
+    docs = []
+    lote = ret.find(f"{{{NS}}}loteDistDFeInt")
+    for z in (lote.findall(f"{{{NS}}}docZip") if lote is not None else []):
+        try:
+            xml = gzip.decompress(base64.b64decode(z.text or "")).decode("utf-8")
+        except (ValueError, OSError, UnicodeDecodeError):
+            continue  # documento corrompido não derruba o lote; o NSU dele fica para trás de qualquer jeito
+        docs.append(DocumentoDFe(nsu=_nsu(z.get("NSU", "")), schema=z.get("schema", ""), xml=xml))
+    return Distribuicao(True, cstat=_t(ret, "cStat"), motivo=_t(ret, "xMotivo"), ult_nsu=_nsu(_t(ret, "ultNSU")),
+                        max_nsu=_nsu(_t(ret, "maxNSU")), documentos=docs)
+
+
+def montar_ciencia(*, chave: str, cnpj: str, producao: bool, quando: dt.datetime, n_seq: int = 1) -> str:
+    """Evento 210210 (Ciência da Operação) canônico, para `assinar`; vai ao AN (cOrgao 91) pelo CNPJ do destinatário."""
+    chave = _dig(chave)
+    if len(chave) != 44 or chave[:2] not in UF_DO_CUF or dv_mod11(chave[:43]) != chave[-1]:
+        raise NfeInvalida("chave de acesso inválida")
+    if not cnpj_valido(cnpj):
+        raise NfeInvalida("CNPJ do destinatário inválido")
+    dh = quando.astimezone(BRASILIA).replace(microsecond=0).isoformat()
+    inf = "".join([_el("cOrgao", CORGAO_AN), _el("tpAmb", "1" if producao else "2"), _el("CNPJ", _dig(cnpj)),
+                   _el("chNFe", chave), _el("dhEvento", dh), _el("tpEvento", CIENCIA), _el("nSeqEvento", str(n_seq)),
+                   _el("verEvento", "1.00"), f'<detEvento versao="1.00">{_el("descEvento", "Ciencia da Operacao")}</detEvento>'])
+    return f'<evento xmlns="{NS}" versao="1.00"><infEvento Id="ID{CIENCIA}{chave}{n_seq:02d}">{inf}</infEvento></evento>'
+
+
 def contexto(pfx: bytes, senha: str) -> ssl.SSLContext:
     """TLS mútuo com o A1 em memória (sefin.contexto_tls) confiando nas raízes públicas e na ICP-Brasil: a SVRS usa
     cadeia ICP-Brasil, a SVC-AN usa GlobalSign (medido pelo emissor da casa em 26/09)."""
     import sefin
-    ctx = sefin.contexto_tls(pfx, senha)
+    return confiar(sefin.contexto_tls(pfx, senha))
+
+
+def confiar(ctx: ssl.SSLContext) -> ssl.SSLContext:
+    """As raízes que a imagem pode não ter: ICP-Brasil e as de CA_EXTRAS. Verificação continua ligada."""
     ctx.load_verify_locations(cafile=str(CA_ICP))
+    ctx.load_verify_locations(cadata=CA_EXTRAS)
     return ctx
 
 
@@ -599,7 +728,7 @@ class Sefaz:
             return None
         finally:
             conn.close()
-        if r.status >= 500 and b"nfeResultMsg" not in dados:
+        if r.status >= 500 and b"nfeResultMsg" not in dados and b"nfeDistDFeInteresseResult" not in dados:
             return None
         return dados
 
@@ -652,3 +781,18 @@ class Sefaz:
             raise NfeInvalida(f"a SEFAZ de {self.uf} não oferece a consulta de cadastro")
         ret = self._chamar("cadastro", cons_cad(self.uf, cnpj), endereco)
         return Cadastro(False) if ret is None else interpretar_cadastro(ret)
+
+    def distribuicao(self, cnpj: str, ult_nsu: int) -> Distribuicao:
+        """Próximo lote (até 50 documentos) das NF-e em que o CNPJ é interessado, depois de `ult_nsu`, no Ambiente
+        Nacional. O TLS mútuo é com o A1 do próprio CNPJ (593 = CNPJ do certificado diferente do consultado)."""
+        ret = self._chamar("distribuicao", dist_dfe_int(cnpj=cnpj, ult_nsu=ult_nsu, producao=self.producao, uf_autor=self.uf),
+                           DIST_URL[self.producao])
+        return Distribuicao(False) if ret is None else interpretar_distribuicao(ret)
+
+    def manifestar(self, evento_assinado: str, lote: str) -> RetornoEvento:
+        """Manifestação do destinatário (Ciência e as outras 2102xx): RecepcaoEvento4 do AN, nunca o da UF."""
+        if f"<tpAmb>{self._amb()}</tpAmb>" not in evento_assinado:
+            raise NfeInvalida("ambiente do evento diferente do ambiente da SEFAZ chamada")
+        ret = self._chamar("evento", f'<envEvento xmlns="{NS}" versao="1.00"><idLote>{lote}</idLote>{evento_assinado}</envEvento>',
+                           EVENTO_AN_URL[self.producao])
+        return RetornoEvento(False) if ret is None else interpretar_evento(ret)

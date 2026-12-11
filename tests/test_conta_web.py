@@ -158,13 +158,45 @@ def test_plano_sem_carencia_nao_promete_teste_gratis():
         assert not (p["teste_dias"] == 0 and any("grátis" in d and "dias" in d for d in p["destaques"])), p["id"]
 
 
-def test_todo_plano_pago_publicado_tem_link_do_pagar_e_o_gratis_nao_cobra():
-    # Plano pago sem link some da tela e ninguém consegue assinar; grátis com link cobraria quem não deve.
+def test_todo_plano_pago_publicado_tem_como_assinar_e_o_gratis_nao_cobra():
+    # Plano pago sem link e sem WhatsApp some da tela e ninguém consegue assinar; grátis com link cobraria quem não deve.
     for p in planos.carregar():
-        if p["preco_mes"] > 0:
+        if p["preco_mes"] > 0 and p.get("venda") == "whatsapp":
+            assert p["link_pagar"] == "" and p["whatsapp"].isdigit() and p["whatsapp"].startswith("55"), p["id"]
+        elif p["preco_mes"] > 0:
             assert p["link_pagar"].isalnum() and len(p["link_pagar"]) == 8, p["id"]
         else:
             assert p["link_pagar"] == "", p["id"]
+
+
+def test_todo_nivel_diz_como_e_o_atendimento_e_o_preco_sobe_com_ele():
+    # A emissão é igual em todos (ordem de 04/12: "a gente vende suporte e níveis de suporte"): o cartão tem de dizer o atendimento.
+    lista = planos.carregar()
+    assert all(p["atendimento"] and p["resumo"] for p in lista)
+    assert all(p["notas_mes"] is None and p["empresas"] is None for p in lista)
+    precos = [p["preco_mes"] for p in lista] + [planos.sob_medida()["a_partir_de"]]
+    assert precos == sorted(precos) and len(set(precos)) == len(precos)
+
+
+def test_nivel_vendido_no_whatsapp_nao_vira_plano_da_conta_sem_pagamento():
+    # Sem link no Pagar não há como conferir pagamento: quem não pagou nunca ganha o Prioritário por engano.
+    p = planos.Planos(planos.carregar(), consultar=lambda e: [{"link": "", "acesso": True}])
+    assert p.do_email("x@y.com")["id"] == "gratis"
+
+
+def test_comparativo_com_o_bling_tem_fonte_data_e_toda_linha_completa():
+    # Número de concorrente sem fonte e data é opinião; linha com célula faltando desalinha a tabela.
+    c = planos.comparativo()
+    assert c["fonte"].startswith("https://www.bling.com.br/") and len(c["lido_em"]) == 10
+    assert all(len(linha) == len(c["colunas"]) + 1 for linha in c["linhas"])
+    mens = dict((l[0], l[1:]) for l in c["linhas"])["Mensalidade"]
+    nossos = {p["nome"]: p["preco_mes"] for p in planos.carregar()}
+    assert mens[:c["nossas"]] == [f"R$ {nossos[col.removeprefix('Nota Aberta ')]}" for col in c["colunas"][:c["nossas"]]]
+
+
+def test_planos_publicos_trazem_o_comparativo(app):
+    st, corpo, _ = _req(app["url"] + "/conta/planos")
+    assert st == 200 and corpo["comparativo"]["colunas"]
 
 
 def test_tabela_publicada_e_gratis_sem_teto_de_notas_nem_de_empresas():
@@ -301,7 +333,7 @@ def test_suporte_publicado_cobra_100_por_mes_no_link_do_pagar_e_traz_o_whatsapp(
 
 def test_botao_do_plano_pago_na_pagina_leva_ao_checkout_e_o_painel_mostra_o_whatsapp_de_quem_assinou():
     landing = (AQUI / "web" / "landing.js").read_text(encoding="utf-8")
-    assert "p.preco_mes && p.checkout ? p.checkout" in landing
+    assert "if (p.checkout) return" in landing
     assert "p.whatsapp" in (AQUI / "web" / "painel.js").read_text(encoding="utf-8")
 
 

@@ -1,20 +1,170 @@
 {
-  "_doc": "Planos da Nota Aberta. Ordem do Thiago (20/11/2026): \"faz ilimitado mesmo; a gente vai cobrar só espaço de armazenamento\" e, para agora, \"tudo grátis por enquanto\": notas e empresas sem limite, sem plano pago no site. A cobrança de armazenamento entra quando houver uso medido (medido em 19/11: o XML de uma NFS-e tem ~9 KB; o PDF não é guardado, sai do XML na hora). `null` em notas_mes ou empresas = sem limite. Plano pago volta como entrada nova com `link_pagar` (id do link mensal no Genesis Pagar). `sob_medida` é o contato do plano personalizado. Suporte (21/11, ordem do Thiago: \"suporte 100 reais com link de pagamento\", \"usa meu whats como suporte\"): R$ 100/mês no link 9vsw2gjw do Genesis Pagar (ref nota-aberta-suporte-mensal), notas e empresas iguais ao grátis; o que muda é o WhatsApp (`whatsapp`) que o painel mostra a quem assinou.",
-  "planos": [
-    {"id": "gratis", "nome": "Grátis", "preco_mes": 0, "notas_mes": null, "empresas": null, "api": true, "teste_dias": 0,
-     "destaques": ["Notas ilimitadas", "Empresas (CNPJs) ilimitadas", "API e MCP para o seu sistema ou agente de IA",
-                   "Repetir, cancelar e PDF oficial da nota", "Calculadora de CBS e IBS sem limite"],
-     "link_pagar": ""},
-    {"id": "suporte", "nome": "Suporte", "preco_mes": 100, "notas_mes": null, "empresas": null, "api": true, "teste_dias": 0,
-     "destaques": ["Tudo do grátis", "Atendimento no WhatsApp com gente de verdade",
-                   "Ajuda para cadastrar empresa, certificado e emitir a primeira nota",
-                   "Dúvidas de CBS, IBS e retenções na nota"],
-     "link_pagar": "9vsw2gjw", "whatsapp": "5521995988404"}
-  ],
-  "sob_medida": {
-    "nome": "Sob medida",
-    "texto": "Integração com o seu ERP, volume de órgão público ou suporte dedicado? Montamos junto.",
-    "whatsapp": "5521995988404",
-    "email": "comercial@genesisinnovation.io"
+ "_doc": "Planos da Nota Aberta. Ordem do Thiago (20/11/2026): \"faz ilimitado mesmo; a gente vai cobrar só espaço de armazenamento\" e, para agora, \"tudo grátis por enquanto\": notas e empresas sem limite, sem plano pago no site. A cobrança de armazenamento entra quando houver uso medido (medido em 19/11: o XML de uma NFS-e tem ~9 KB; o PDF não é guardado, sai do XML na hora). `null` em notas_mes ou empresas = sem limite. Plano pago volta como entrada nova com `link_pagar` (id do link mensal no Genesis Pagar). `sob_medida` é o contato do plano personalizado. Suporte (21/11, ordem do Thiago: \"suporte 100 reais com link de pagamento\", \"usa meu whats como suporte\"): R$ 100/mês no link 9vsw2gjw do Genesis Pagar (ref nota-aberta-suporte-mensal), notas e empresas iguais ao grátis; o que muda é o WhatsApp (`whatsapp`) que o painel mostra a quem assinou. Níveis de suporte (04/12, ordem do Thiago: \"a gente vende suporte e níveis de suporte\", página \"mais comparável\" com o Bling): a emissão é igual em todos; o que muda é o atendimento. Nível pago sem `link_pagar` ainda é vendido pelo WhatsApp (`venda: \"whatsapp\"`) até o link existir no Genesis Pagar. `comparativo` é a tabela lado a lado com o Bling, com fonte e data da leitura; número de concorrente nunca se digita sem `fonte`.",
+ "planos": [
+  {
+   "id": "gratis",
+   "nome": "Grátis",
+   "preco_mes": 0,
+   "notas_mes": null,
+   "empresas": null,
+   "api": true,
+   "teste_dias": 0,
+   "resumo": "Tudo para emitir. Você se vira com a documentação.",
+   "atendimento": "Documentação e e-mail",
+   "destaques": [
+    "NF-e e NFS-e ilimitadas",
+    "Empresas (CNPJs) ilimitadas",
+    "API e MCP",
+    "CBS e IBS pelo motor da Receita"
+   ],
+   "link_pagar": ""
+  },
+  {
+   "id": "suporte",
+   "nome": "Suporte",
+   "preco_mes": 100,
+   "notas_mes": null,
+   "empresas": null,
+   "api": true,
+   "teste_dias": 0,
+   "resumo": "Gente de verdade no WhatsApp quando travar.",
+   "atendimento": "WhatsApp, seg a sex, 9h às 18h",
+   "destaques": [
+    "Tudo do Grátis",
+    "Ajuda com empresa, certificado e primeira nota",
+    "Dúvidas de CBS, IBS e retenções"
+   ],
+   "link_pagar": "9vsw2gjw",
+   "whatsapp": "5521995988404"
+  },
+  {
+   "id": "prioritario",
+   "nome": "Prioritário",
+   "preco_mes": 250,
+   "notas_mes": null,
+   "empresas": null,
+   "api": true,
+   "teste_dias": 0,
+   "resumo": "Para quem emite todo dia e não pode esperar.",
+   "atendimento": "WhatsApp com fila na frente, seg a sáb",
+   "destaques": [
+    "Tudo do Suporte",
+    "Implantação guiada por vídeo, inclusa",
+    "Trazemos a numeração do sistema antigo",
+    "Ajuda para ligar a API ao seu sistema"
+   ],
+   "link_pagar": "",
+   "venda": "whatsapp",
+   "whatsapp": "5521995988404"
   }
+ ],
+ "sob_medida": {
+  "nome": "Dedicado",
+  "a_partir_de": 800,
+  "resumo": "Escritório contábil, ERP ou órgão público.",
+  "atendimento": "Pessoa dedicada e grupo no WhatsApp",
+  "destaques": [
+   "Tudo do Prioritário",
+   "Integração com o seu ERP",
+   "Migração de vários CNPJs de uma vez"
+  ],
+  "texto": "Integração com o seu ERP, volume de órgão público ou suporte dedicado? Montamos junto.",
+  "whatsapp": "5521995988404",
+  "email": "comercial@genesisinnovation.io"
+ },
+ "comparativo": {
+  "fonte": "https://www.bling.com.br/planos-e-precos",
+  "lido_em": "2026-12-04",
+  "nota": "O Bling é um ERP completo (estoque, marketplace, PDV com NFC-e). A Nota Aberta faz só a nota fiscal. A tabela compara o que os dois fazem.",
+  "colunas": [
+   "Nota Aberta Grátis",
+   "Nota Aberta Suporte",
+   "Bling Cobalto",
+   "Bling Titânio",
+   "Bling Diamante"
+  ],
+  "nossas": 2,
+  "linhas": [
+   [
+    "Mensalidade",
+    "R$ 0",
+    "R$ 100",
+    "R$ 60",
+    "R$ 120",
+    "R$ 650"
+   ],
+   [
+    "Notas fiscais por mês",
+    "Ilimitadas",
+    "Ilimitadas",
+    "Ilimitadas",
+    "Ilimitadas",
+    "Ilimitadas"
+   ],
+   [
+    "NF-e (produto) e NFS-e (serviço)",
+    "Sim",
+    "Sim",
+    "Sim",
+    "Sim",
+    "Sim"
+   ],
+   [
+    "Empresas (CNPJs) na mesma conta",
+    "Ilimitadas",
+    "Ilimitadas",
+    "1",
+    "Até 3",
+    "Até 5"
+   ],
+   [
+    "Espaço para notas e arquivos",
+    "Sem teto hoje",
+    "Sem teto hoje",
+    "1,2 GB",
+    "3 GB",
+    "45 GB"
+   ],
+   [
+    "API e MCP para agentes de IA",
+    "Sim",
+    "Sim",
+    "Sim",
+    "Sim",
+    "Sim"
+   ],
+   [
+    "Atendimento no WhatsApp",
+    "Não",
+    "Sim",
+    "+ R$ 150/mês",
+    "+ R$ 150/mês",
+    "Incluso"
+   ],
+   [
+    "Implantação guiada",
+    "No Prioritário",
+    "No Prioritário",
+    "R$ 300 por 2 h",
+    "R$ 300 por 2 h",
+    "R$ 300 por 2 h"
+   ],
+   [
+    "Para começar",
+    "Grátis para sempre",
+    "7 dias de garantia",
+    "30 dias de teste",
+    "30 dias de teste",
+    "30 dias de teste"
+   ],
+   [
+    "Código aberto",
+    "Sim",
+    "Sim",
+    "Não",
+    "Não",
+    "Não"
+   ]
+  ]
+ }
 }

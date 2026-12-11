@@ -45,3 +45,12 @@ def test_painel_nao_usa_estilo_inline_que_a_csp_da_pagina_bloqueia():
     assert not re.search(r"\sstyle=", HTML)
     assert not re.search(r"\sstyle=", JS)
     assert '<link rel="stylesheet" href="painel.css">' in HTML and (WEB / "painel.css").is_file()
+
+
+def test_descricao_do_servico_e_caixa_de_varias_linhas_para_a_contadora_ver_o_texto_inteiro_ao_editar():
+    # 11/12, Farias & Xerez: no input de uma linha o texto corria para a direita e o começo sumia ao editar.
+    campo = re.search(r'<textarea name="descricao"[^>]*>', _form("f-emitir"))
+    assert campo and 'rows="4"' in campo.group(0) and 'maxlength="2000"' in campo.group(0)
+    assert '<input name="descricao"' not in HTML
+    css = (WEB / "estilo.css").read_text(encoding="utf-8")
+    assert re.search(r"textarea \{[^}]*resize: vertical", css)

@@ -32,6 +32,7 @@ cifrado, cota por plano, PDF oficial (o DANFSe que a Receita também abriu), API
 | ✅ **Mesmo número da Receita** | o motor é compilado do commit registrado na Portaria Cotec 342/2026, e um teste falha se o commit mudar sem paridade nova |
 | 🧾 **Emissor de NFS-e** | DPS do padrão nacional (produção 1.01 e produção restrita 1.02), assinatura RSA-SHA256, envio à Sefin Nacional com o A1 só em memória, pedido repetido nunca duplica |
 | 🔐 **Certificado cifrado** | AES-256-GCM com uma chave por empresa, embrulhada por uma chave mestra fora do banco; apaga quando quiser |
+| 📥 **NF-e recebidas** | as notas que fornecedores emitiram contra o seu CNPJ, baixadas da SEFAZ (Distribuição DF-e) com o seu A1, ciência automática e duplicatas lidas para o contas a pagar; respeita a espera de 1 hora da SEFAZ |
 | 📄 **PDF oficial** | DANFSe Service da Receita (Go) ao lado do motor |
 
 **James Contador**: o painel tem uma IA que conversa em português, consulta as suas notas, explica CBS, IBS, NBS e

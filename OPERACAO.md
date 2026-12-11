@@ -37,6 +37,8 @@ primeira atualização. `tests/test_servidor.py::test_pagina_nao_calcula_tributo
 |---|---|---|
 | contas, empresas, cota, chaves de API | `contas.py` | pronto, testado |
 | cofre do certificado (envelope AES-256-GCM, AAD com o id da empresa) | `cofre.py` | pronto, testado |
+| credencial do Integra Contador do SERPRO por empresa (consumer key e secret, mesmo envelope, AAD `serpro:<empresa>`; tela na aba Certificado, `POST/DELETE /conta/empresas/<id>/serpro`; nenhuma rota devolve o valor, só `abrir_serpro` no servidor) | `contas.py` + `cofre.py` | pronto, testado (`tests/test_serpro_cofre.py`) |
+| cliente do Integra Contador: autentica com o A1 do contratante (TLS mútuo) + Basic, Bearer + `jwt_token` no gateway, token reaproveitado e renovado no 401; botão "Testar conexão", `POST .../serpro/testar|chamar` e MCP `serpro_testar`/`serpro_chamar` (Declarar só com `confirmar`) | `serpro.py` | pronto, testado contra SERPRO falso que confere o contrato (`tests/test_serpro_cliente.py`); a 1ª autenticação real é a do primeiro cliente |
 | leitura do A1 (senha, validade, CNPJ do e-CNPJ) | `certificado.py` | pronto, testado com certificados gerados |
 | DPS + cancelamento + assinatura RSA-SHA256 | `dps.py` | porte do emissor-nfse-nacional; assinatura conferida pelo C14N do lxml |
 | cliente da Sefin Nacional com o A1 em memória (memfd) | `sefin.py` | pronto; TLS mútuo provado contra servidor local |
@@ -120,6 +122,30 @@ módulo fiscal de produto que o James Negócio vai usar (plano em `docs/produtos
   número (lacuna deixada por recusada no meio), NFC-e e devolução. Dívida declarada: o emissor da `apps/factory` (Kiki,
   Bling) segue sendo uma segunda cópia; o caminho é a Kiki virar uma empresa daqui e ele ser aposentado.
 
+### NF-e recebidas: o que fornecedores emitiram contra o CNPJ (02/12/2026)
+
+`recebidas.py` baixa da **Distribuição DF-e do Ambiente Nacional** (NT 2014.002), com o A1 que a empresa já guardou, as
+NF-e em que o CNPJ é interessado, para o Pagô (contas a pagar) transformar as duplicatas em contas. Produção só com
+`NOTA_PRODUCAO=1` (sem isso consulta a homologação do AN, onde não há nota de fornecedor).
+
+- `POST /conta/empresas/<eid>/nfe/recebidas/sincronizar` (MCP `nfe_recebidas_sincronizar`): pede tudo depois do
+  último NSU, até 20 páginas por chamada (`mais: true` = chame de novo já). `status`: `ok`, `aguardar`,
+  `sefaz_sem_resposta`, `sefaz_recusou` (com `cstat`); conta `novas`, `completadas`, `manifestadas`, `ult_nsu`,
+  `max_nsu`, `proxima_consulta_em`.
+  `ciencias_pendentes` > 0 por mais de uma rodada = a Ciência não está chegando ao AN (em 04/12/2026 era a raiz
+  nova da Let's Encrypt no `www.nfe.fazenda.gov.br`; a cadeia que falta entra em `CA_EXTRAS` do `nfe.py`).
+- **Espera de 1 hora em código**: cStat 137 ou ultNSU = maxNSU marcam `proxima_consulta_em`; até lá a chamada
+  responde `aguardar` sem falar com a SEFAZ. 656 (consumo indevido) espera igual e guarda o ultNSU da resposta. Nunca
+  duas sincronizações da mesma empresa ao mesmo tempo.
+- **Ciência da Operação (210210, cOrgao 91, RecepcaoEvento do AN)** em cada resumo (resNFe) autorizado, uma vez por
+  chave: registrada (135/136/573) ou recusada fica gravada e não volta; sem resposta tenta na próxima. Com ela, o
+  procNFe completo chega numa sincronização seguinte e a nota fica `completa` com `duplicatas` (cobr/dup). Até 50
+  ciências por chamada. Cancelamento (resNFe cSitNFe 3 ou evento 110111) deixa a nota `cancelada`, sem ciência.
+- `GET .../nfe/recebidas?desde=AAAA-MM-DD&limite=200` (MCP `nfe_recebidas_listar`, só o banco) e
+  `GET .../nfe/recebidas/<chave>/xml` (409 enquanto só houver o resumo).
+- Não medido ainda contra o AN de verdade: a primeira sincronização em produção é a prova (envelope e XSD conferidos
+  em `tests/test_nfe_recebidas.py` contra os esquemas da nfelib).
+
 ### IBS/CBS da Reforma e retenções na nota (20/11/2026)
 
 Ordem do Thiago: a nota tem de servir ao Lucro Real e sair já com a Reforma. O que mudou e o que foi medido:
@@ -172,6 +198,15 @@ Duas lacunas que barravam contador e prefeitura: a IM do prestador nunca era pre
   espaço e aceita só letra e dígito (mais estreito que o XSD, para não mandar máscara). DPS com IM e regime 6 e 9
   validou no `DPS_v1.01.xsd` da nfelib (esquema da produção restrita). Nenhuma regra de compatibilidade entre regime
   especial e Simples foi inventada: quem recusar combinação é a Sefin, e a recusa volta com o código dela.
+
+### Leiaute 1.02 na produção restrita (NT 009, 11/12/2026)
+
+O pacote `esquemas-xsd-producao-restrita-20261208.zip` do gov.br/nfse (NT 009 v1.02) troca o `TVerNFSe` para aceitar
+**só** `1.02`. A DPS e o evento de cancelamento saíam com `versao="1.01"` fixo e reprovariam na produção restrita
+(medido: o XSD novo recusa no atributo `versao` e em nada mais). Hoje `dps.leiaute(producao)` dá `1.01` em produção, que
+ainda valida o leiaute antigo, e `1.02` na restrita. Os XSD de 08/12 estão em `tests/xsd/producao-restrita-20261208/`
+(sem alteração) e `tests/test_dps.py` valida DPS e cancelamento contra eles. Quando a produção passar ao 1.02, trocar
+`LEIAUTE_PRODUCAO` e as ordens que hoje dependem de `producao` (cNBS, finNFSe, indDest) no mesmo PR. Aviso do ktw.
 
 ### Primeira NFS-e aceita (18/11/2026, produção restrita)
 

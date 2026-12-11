@@ -167,7 +167,7 @@
                 <label>Valor (R$) <input name="valor" inputmode="decimal" placeholder="ex.: 1.500,00" required></label>
                 <label id="l-simples" hidden>Alíquota do Simples (%) <input name="aliquota_simples" inputmode="decimal" placeholder="ex.: 6,00"
                   title="Percentual aproximado dos tributos do Simples Nacional, como no emissor oficial (vazio = 0)"></label>
-                <label class="largo3">Descrição do serviço <input name="descricao" maxlength="2000" placeholder="o que foi feito, como vai sair na nota" required></label>
+                <label class="largo3">Descrição do serviço <textarea name="descricao" maxlength="2000" rows="4" placeholder="o que foi feito, como vai sair na nota" required></textarea></label>
                 <label>Competência (quando o serviço foi prestado) <input name="competencia" type="date" required></label>
                 <label><span id="nbs-rotulo">NBS (9 dígitos, liga o IBS/CBS)</span> <input name="nbs" inputmode="numeric" pattern="\d{9}" placeholder="ex.: 115021000"></label>
               </div>
@@ -326,6 +326,21 @@
             <label>Senha do certificado <input type="password" name="senha" autocomplete="off" placeholder="a senha do .pfx" required></label>
             <div class="acoes-form"><button type="submit" class="primario" id="b-cert">Guardar certificado</button>
               <button type="button" class="secundario perigo" id="b-apagar-cert" hidden>Apagar certificado</button></div>
+          </form>
+        </section>
+        <section class="cartao">
+          <h2>Acesso ao SERPRO (Integra Contador)</h2>
+          <div id="serpro-estado"></div>
+          <form id="f-serpro" class="pilha" novalidate>
+            <div class="alerta-erro" role="alert" tabindex="-1" hidden></div>
+            <p class="dica">A Consumer Key e o Consumer Secret do contrato do Integra Contador, que aparecem na Área do Cliente
+              do SERPRO. Ficam cifrados no mesmo cofre do certificado e nenhuma tela mostra de volta. A conexão usa o certificado A1
+              desta empresa, que precisa ser o e-CNPJ de quem contratou o Integra Contador.</p>
+            <label>Consumer Key <input type="password" name="consumer_key" autocomplete="off" required></label>
+            <label>Consumer Secret <input type="password" name="consumer_secret" autocomplete="off" required></label>
+            <div class="acoes-form"><button type="submit" class="primario" id="b-serpro">Guardar acesso ao SERPRO</button>
+              <button type="button" class="secundario" id="b-testar-serpro" hidden>Testar conexão</button>
+              <button type="button" class="secundario perigo" id="b-apagar-serpro" hidden>Apagar acesso ao SERPRO</button></div>
           </form>
         </section>
       </section>

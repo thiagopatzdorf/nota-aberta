@@ -100,6 +100,8 @@ def resumo_acao(nome: str, args: dict) -> str:
         return f"Cancelar a nota {args.get('nota_id', '')} no governo (não tem volta)"
     if nome == "editar_empresa":
         return "Mudar os dados fiscais da empresa"
+    if nome == "nfe_recebidas_sincronizar":
+        return "Baixar da SEFAZ as NF-e de fornecedores e dar ciência delas"
     if nome == "cadastro_nfe":
         return "Gravar o cadastro da NF-e da empresa" if isinstance(args.get("dados"), dict) else "Ler o cadastro da NF-e"
     return nome
