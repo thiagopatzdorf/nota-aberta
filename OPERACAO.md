@@ -208,6 +208,16 @@ ainda valida o leiaute antigo, e `1.02` na restrita. Os XSD de 08/12 estão em `
 (sem alteração) e `tests/test_dps.py` valida DPS e cancelamento contra eles. Quando a produção passar ao 1.02, trocar
 `LEIAUTE_PRODUCAO` e as ordens que hoje dependem de `producao` (cNBS, finNFSe, indDest) no mesmo PR. Aviso do ktw.
 
+**Vigia de esquemas (12/12/2026), para não depender de aviso de fora.** Uma vez por dia a factory-01 lê as páginas
+de esquemas do gov.br (produção e produção restrita), baixa o pacote que ainda não viu e valida contra ele as nossas
+DPS e o cancelamento (`esquemas_vigia.py`; já vistos em `esquemas_conhecidos.json`). Se só a versão mudou na
+restrita, abre sozinho o PR com o esquema oficial em `tests/xsd/producao-restrita-<data>/` e a constante trocada,
+testado antes, e o revisor mergeia. Se o leiaute mudou, avisa no celular e no e-mail com o erro do XSD. Versão nova
+de produção só avisa: lá as versões rodam em paralelo (medido em 11/12: 1.01 e 1.02 em endpoints separados).
+Executor `apps/factory/bin/nfse-esquemas-vigia.py [--seco]`, timer por
+`apps/factory/deploy/factory01/instalar-nfse-esquemas-vigia.sh`, volta em `desinstalar-nfse-esquemas-vigia.sh`,
+estado e log em `~/state/maestro/nfse-esquemas/`. Os testes da restrita usam sempre o pacote mais novo da pasta.
+
 ### Primeira NFS-e aceita (18/11/2026, produção restrita)
 
 Kiki Bags (Rio/RJ, A1 do cofre `mybagcenter/NFE_A1_67520388000122_*`), código 11.02.01 com local da prestação em

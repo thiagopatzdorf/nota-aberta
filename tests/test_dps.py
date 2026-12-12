@@ -163,8 +163,12 @@ def test_ibscbs_na_producao_restrita_vai_no_esquema_1_02_sem_finnfse_e_com_cst_d
     assert grupo.findtext("n:valores/n:trib/n:CST", namespaces=NFSE) == "000"
 
 
-XSD_RESTRITA = Path(__file__).parent / "xsd" / "producao-restrita-20261208" / "DPS_v1.02.xsd"
-XSD_RESTRITA_EVENTO = Path(__file__).parent / "xsd" / "producao-restrita-20261208" / "pedRegEvento_v1.02.xsd"
+# O pacote mais novo da produção restrita em tests/xsd (o vigia de esquemas põe o próximo ao lado, por data).
+import esquemas_vigia  # noqa: E402
+
+_PACOTE_RESTRITA = esquemas_vigia.pasta_restrita_atual()
+XSD_RESTRITA = sorted(_PACOTE_RESTRITA.glob("DPS_v*.xsd"))[-1]
+XSD_RESTRITA_EVENTO = sorted(_PACOTE_RESTRITA.glob("pedRegEvento_v*.xsd"))[-1]
 
 
 def _assinada(**kw):
@@ -174,7 +178,7 @@ def _assinada(**kw):
 
 @pytest.mark.parametrize("kw", [{}, {"ibscbs": G}, {"ibscbs": dps.IbsCbs("000", "000001", "100301", ind_dest="1")}],
                          ids=["sem-ibscbs", "com-ibscbs", "destinatario-outro"])
-def test_dps_da_producao_restrita_passa_no_xsd_oficial_de_08_12_2026(kw):
+def test_dps_da_producao_restrita_passa_no_xsd_oficial_mais_novo(kw):
     # Pacote esquemas-xsd-producao-restrita-20261208.zip do gov.br/nfse (NT 009 v1.02), sem alteração. Em 04/12 toda
     # DPS reprovava em serv ("Expected is indDest"); em 11/12, no atributo versao ("1.01" fora do pattern 1\.02).
     esquema = lxml.XMLSchema(lxml.parse(str(XSD_RESTRITA)))
@@ -285,11 +289,11 @@ def test_tomador_com_o_cnpj_da_propria_empresa_e_recusado_antes_de_ir_ao_governo
 
 def test_producao_restrita_manda_versao_1_02_e_producao_segue_1_01():
     # NT 009 v1.02: o TVerNFSe da produção restrita aceita só 1.02; a produção ainda valida o leiaute 1.01.
-    assert lxml.fromstring(_montar()[1].encode()).get("versao") == "1.02"
+    assert lxml.fromstring(_montar()[1].encode()).get("versao") == esquemas_vigia.versao_do_esquema(_PACOTE_RESTRITA)
     assert lxml.fromstring(_montar(producao=True)[1].encode()).get("versao") == "1.01"
 
 
-def test_cancelamento_da_producao_restrita_passa_no_xsd_oficial_de_08_12_2026():
+def test_cancelamento_da_producao_restrita_passa_no_xsd_oficial_mais_novo():
     chave, cert, _ = pkcs12.load_key_and_certificates(fazer_pfx(), SENHA.encode())
     xml = dps.cancelamento(producao=False, cnpj=CNPJ, chave="1" * 50, motivo_codigo="1", motivo="erro na emissao",
                            em=EMISSAO)

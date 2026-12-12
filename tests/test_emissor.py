@@ -181,6 +181,34 @@ def test_cada_serie_tem_o_seu_contador_e_a_serie_2_nao_gasta_a_numeracao_da_1(am
     assert (s2a["serie"], s2a["numero"], s2b["serie"], s2b["numero"]) == ("2", 1, "2", 2)
 
 
+SEM_IM = sefin.Resposta(True, 400, {"erros": [{"Codigo": "E0120", "Descricao": "IM do prestador não deve ser informado"}]})
+
+
+def test_e0120_reenvia_sem_a_inscricao_municipal_e_a_nota_sai_sem_a_pessoa_refazer(amb):
+    c, _, u, e = amb
+    c.editar_empresa(u, e, {"inscricao_municipal": "12345"})
+    SefinFalsa.roteiro = [SEM_IM, ok()]
+    n = _emitir(amb)
+    assert n["status"] == "emitida" and len(SefinFalsa.enviadas) == 2
+    assert "<IM>12345</IM>" in SefinFalsa.enviadas[0] and "<IM>" not in SefinFalsa.enviadas[1]
+    assert c.empresa(u, e)["inscricao_municipal"] == "12345"  # no teste o cadastro fica: o CNC do teste é outro
+
+
+def test_e0120_em_producao_tira_a_inscricao_do_cadastro_para_a_proxima_nota(amb):
+    c, _, u, e = amb
+    c.editar_empresa(u, e, {"inscricao_municipal": "12345"})
+    em = emissor.Emissor(c, producao=True, fabrica_sefin=SefinFalsa)
+    SefinFalsa.roteiro = [SEM_IM, ok()]
+    n = em.emitir(u, e, PEDIDO | {"ambiente": "producao"}, limite_mes=10, mestra=MESTRA)
+    assert n["status"] == "emitida" and c.empresa(u, e)["inscricao_municipal"] == ""
+
+
+def test_e0120_sem_inscricao_enviada_nao_entra_em_laco_e_vira_recusa(amb):
+    SefinFalsa.roteiro = [SEM_IM]
+    n = _emitir(amb)
+    assert n["status"] == "recusada" and n["erros"][0]["codigo"] == "E0120" and len(SefinFalsa.enviadas) == 1
+
+
 def test_numero_ja_usado_na_serie_e_recusado_sem_pular_para_outro_numero(amb):
     dup = sefin.Resposta(True, 400, {"erros": [{"Codigo": "E0014", "Descricao": "DPS já existe"}]})
     SefinFalsa.roteiro = [dup]

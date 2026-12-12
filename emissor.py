@@ -37,6 +37,7 @@ create table if not exists notas (
 """
 SERIE = "1"
 MAX_COLISOES = 5
+SEM_IM = "E0120"
 ATRASO_RELOGIO = dt.timedelta(seconds=60)
 ENDERECO = ("cep", "municipio_ibge", "logradouro", "numero", "complemento", "bairro")
 RETIDOS = ("irrf", "csll", "inss", "pis", "cofins")
@@ -525,7 +526,8 @@ class Emissor:
                              regime_especial=emp.get("regime_especial") or "0",
                              aliquota_simples=str((p or {}).get("aliquota_simples") or ""))
 
-    def _enviar(self, sefin: Sefin, emp: dict, nota: dict, chave_privada, cert, colisoes: int = 0) -> dict:
+    def _enviar(self, sefin: Sefin, emp: dict, nota: dict, chave_privada, cert, colisoes: int = 0,
+                sem_im: bool = False) -> dict:
         p = nota["pedido"]
         emitida_em = self.agora() - ATRASO_RELOGIO
         try:
@@ -543,6 +545,15 @@ class Emissor:
         if r.status < 300 and chave:
             return self._salvar(nota["id"], status="emitida", chave=chave, nfse_xml=r.dados.get("nfseXml", ""), erros=[])
         erros = com_dicas(r.erros(), bool(nota["producao"]))
+        # E0120 = a prefeitura não usa inscrição municipal na nota nacional. Medido em 12/12: 4 das 18 recusas em
+        # produção, a última em 11/12, e a pessoa ficava com a recusa na mão. A resposta do governo é a regra: reenvia
+        # uma vez sem a IM (DPS recusada não gasta o número) e, em produção, tira a IM do cadastro para a próxima nota
+        # já sair certa. No teste não se apaga: o cadastro (CNC) do teste é outro e a produção pode precisar dela.
+        if (not sem_im and emp.get("inscricao_municipal") and any(e["codigo"] == SEM_IM for e in erros)):
+            if nota["producao"]:
+                self.c.limpar_inscricao_municipal(emp["id"])
+            return self._enviar(sefin, emp | {"inscricao_municipal": ""}, nota, chave_privada, cert, colisoes,
+                                sem_im=True)
         if not any(e["codigo"] == DPS_DUPLICADA for e in erros):
             self.c.devolver_nota(emp["id"], nota["mes"])
             return self._salvar(nota["id"], status="recusada", erros=erros)
@@ -557,7 +568,7 @@ class Emissor:
             self.c.devolver_nota(emp["id"], nota["mes"])
             return self._salvar(nota["id"], status="recusada", erros=erros)
         nota = self._salvar(nota["id"], numero=self._proximo_numero(emp["id"], nota["serie"]))
-        return self._enviar(sefin, emp, nota, chave_privada, cert, colisoes + 1)
+        return self._enviar(sefin, emp, nota, chave_privada, cert, colisoes + 1, sem_im=sem_im)
 
     def _achar_emitida(self, sefin: Sefin, nota: dict):
         """A NFS-e já gerada para esta DPS, se for esta nota (mesmo valor e tomador)."""

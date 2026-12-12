@@ -376,6 +376,11 @@ class Contas:
             self.bd.execute("delete from chaves where usuario_id = ? and empresa_id = ?", (usuario_id, empresa_id))
         return {"saiu": True}
 
+    def limpar_inscricao_municipal(self, empresa_id: str) -> None:
+        """Quem chama é o emissor, quando a produção do governo responde E0120 (a prefeitura não usa IM na nota)."""
+        with self.trava:
+            self.bd.execute("update empresas set inscricao_municipal = '' where id = ?", (empresa_id,))
+
     def editar_empresa(self, usuario_id: str, empresa_id: str, dados: dict) -> dict:
         """Só os campos da lista mudam; CNPJ, município e regime do Simples ficam como cadastrados."""
         self.empresa(usuario_id, empresa_id)

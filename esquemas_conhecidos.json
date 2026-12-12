@@ -1,0 +1,5 @@
+{
+ "_porque": "Pacotes de esquema da NFS-e já lidos pela casa, por ambiente. O vigia (esquemas_vigia.py) só olha o que não está aqui. Conferidos à mão em 11/12/2026: produção roda 1.01 e 1.02 em paralelo; a restrita de 08/12 só aceita 1.02.",
+ "restrita": ["esquemas-xsd-producao-restrita-20261208.zip", "esquemas-xsd-producao-restrita-20261124.zip", "nfse-esquemas_xsd-rtc-v1-00-20251210.zip"],
+ "producao": ["esquemas-xsd-v1.01-20260209.zip", "esquemas-xsd-v1.02-20261208.zip"]
+}
