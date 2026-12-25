@@ -152,8 +152,9 @@ data continuam MIT. Pela AGPL: use, mude e venda, mas quem oferece a Nota Aberta
 código-fonte com as mudanças. Produto fechado ou SaaS sem abrir o código: licença comercial com a Genesis Innovation.
 Componentes de terceiros seguem as próprias licenças ([NOTICE.md](NOTICE.md)).
 
-Usar o serviço hospedado é grátis. Preços de referência: licença comercial R$ 150/mês (R$ 290 com a sua marca),
+No serviço hospedado, emitir para o próprio negócio é grátis. Quem vende um sistema que emite nota pela nossa API (SaaS,
+ERP, aplicativo) contrata a licença comercial: R$ 159/mês por produto, com notas e empresas ilimitadas (R$ 290 com a sua marca). Outros preços:
 suporte no WhatsApp R$ 100/mês, suporte com SLA R$ 150/mês, implantação de R$ 1.000 a R$ 5.000
-([tabela](LICENCA.md#preços-de-referência-proposta-de-01122026)). Contratar: comercial@genesisinnovation.io.
+([tabela](LICENCA.md#preços-de-referência)). Contratar: comercial@genesisinnovation.io.
 
 Feito pela [Genesis Innovation](https://genesisinnovation.io).

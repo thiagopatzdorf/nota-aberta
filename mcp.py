@@ -12,14 +12,18 @@ from collections.abc import Callable
 
 VERSOES = ("2025-06-18", "2025-03-26", "2024-11-05")
 MAX_LOTE = 10
-# Fonte única da licença e dos preços para agentes (MCP, /docs e /llms.txt). A régua comercial é PROPOSTA de 01/12/2026,
+# Fonte única da licença e dos preços para agentes (MCP, /docs e /llms.txt). A régua comercial nasceu em 01/12/2026,
 # ancorada nos preços da casa (suporte R$ 100 da Nota Aberta, parceiro do fabweb, CTO como serviço) com deflator de 50% (ordem do Thiago, 01/12: o custo de software cai a zero): o contrato fecha o valor.
+# 25/12/2026, ordem do Thiago: grátis é para uso próprio; quem vende um sistema com a Nota Aberta dentro paga R$ 159/mês, no serviço hospedado também.
 LICENCA_LINHAS = (
     "Código: AGPL-3.0-only ou licença comercial (desde 27/11/2026; versões até essa data seguem MIT). Usar o serviço "
-    "hospedado é grátis e não exige licença. Hospedar a Nota Aberta ou um derivado como serviço para terceiros obriga a abrir "
+    "hospedado para emitir as notas do próprio negócio, ou dos clientes de um escritório contábil, é grátis e não exige "
+    "licença. Ligar o serviço hospedado a um sistema vendido a terceiros (SaaS, ERP, aplicativo) exige licença comercial. "
+    "Hospedar a Nota Aberta ou um derivado como serviço para terceiros obriga a abrir "
     "o código completo sob a AGPL; embutir em produto fechado, oferecer SaaS sem abrir o código ou revender com outra "
     "marca exige licença comercial.",
-    "Referência de preço (contrato fecha o valor): licença comercial R$ 150/mês por produto; com a marca do cliente "
+    "Referência de preço (contrato fecha o valor): licença comercial R$ 159/mês por produto, com notas e empresas "
+    "(CNPJs) ilimitadas; com a marca do cliente "
     "(white-label) R$ 290/mês; ou pagamento único de R$ 750. Suporte no WhatsApp R$ 100/mês; suporte com SLA R$ 150/mês; "
     "implantação de R$ 1.000 a R$ 5.000 conforme o escopo. 7 dias de garantia.",
     "Contratar: comercial@genesisinnovation.io (licença comercial e sob medida) ou o link de suporte "

@@ -81,4 +81,18 @@ def test_licenca_e_preco_aparecem_para_agentes_no_mcp_no_llms_txt_e_na_pagina():
     import mcp
     for texto in (mcp.INSTRUCOES, docs.markdown("https://x"), docs.pagina("https://x")):
         assert "AGPL-3.0" in texto and "licença comercial" in texto.lower() and "comercial@genesisinnovation.io" in texto
-        assert "R$ 150/mês" in texto
+        assert "licença comercial R$ 159/mês" in texto
+
+
+def test_quem_vende_sistema_le_o_mesmo_preco_de_licenca_no_site_no_github_e_na_api():
+    # 25/12: o site dizia só "grátis para sempre" e a licença dizia que o serviço hospedado nunca exigia licença,
+    # enquanto a proposta mandada a um SaaS cobrava R$ 159/mês.
+    from pathlib import Path
+
+    import mcp
+    raiz = Path(mcp.__file__).parent
+    textos = {f: (raiz / f).read_text(encoding="utf-8") for f in ("LICENCA.md", "README.md", "web/index.html")}
+    textos["mcp"] = " ".join(mcp.LICENCA_LINHAS)
+    for nome, texto in textos.items():
+        assert "R$ 159/mês" in texto and "SaaS" in texto, nome
+        assert "é grátis e não exige licença.\n" not in texto and "Usar o serviço hospedado é grátis" not in texto, nome

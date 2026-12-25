@@ -17,18 +17,25 @@ Uma licença não volta atrás sobre o que já foi entregue: a troca vale para a
 
 - **AGPL-3.0**: grátis. Pode usar, mudar e vender, mas quem oferece a Nota Aberta (ou um derivado) como serviço pela
   rede tem de entregar o código-fonte completo, com as mudanças, a quem usa o serviço, sob a mesma AGPL.
-- **Comercial**: para embutir num produto fechado, oferecer como SaaS sem abrir o código ou revender com outra marca.
+- **Comercial**: para ligar a API hospedada a um sistema que você vende, embutir num produto fechado, oferecer como SaaS sem abrir o código ou revender com outra marca.
   Valor por contrato com a Genesis Innovation: [genesisinnovation.io](https://genesisinnovation.io).
 
-## Preços de referência (proposta de 01/12/2026)
+## Preços de referência
 
-Valores de referência, ancorados nos preços da casa, com deflator de 50% (o custo de software cai a zero); o contrato fecha o valor. Usar o serviço hospedado em
-`reforma.genesisinnovation.io` é grátis e não exige licença.
+Valores de referência, ancorados nos preços da casa, com deflator de 50% (o custo de software cai a zero); o contrato fecha o valor. Atualizado em 25/12/2026.
+
+No serviço hospedado em `reforma.genesisinnovation.io`:
+
+- **Uso próprio é grátis** e não exige licença: a empresa que emite as próprias notas, pelo painel, pela API ou pelo MCP,
+  e o escritório contábil que emite para os clientes dele.
+- **Sistema vendido a terceiros exige licença comercial**: SaaS, ERP ou aplicativo que emite nota pela nossa API para os
+  clientes dele. Notas e empresas (CNPJs) ilimitadas.
 
 | o que | valor |
 |---|---|
-| AGPL-3.0 (uso próprio, ou serviço com o código aberto) | grátis |
-| Licença comercial (embutir, SaaS fechado, revenda) | R$ 150/mês por produto, ou R$ 750 uma vez |
+| Uso próprio no serviço hospedado | grátis |
+| Código sob a AGPL-3.0 (uso próprio, ou serviço com o código aberto) | grátis |
+| Licença comercial (SaaS que usa a nossa API, embutir, SaaS fechado, revenda) | R$ 159/mês por produto, ou R$ 750 uma vez |
 | Licença comercial com a marca do cliente (white-label) | R$ 290/mês |
 | Suporte no WhatsApp (já existe) | R$ 100/mês, [link](https://pagar.genesisinnovation.io/p/9vsw2gjw) |
 | Suporte com SLA | R$ 150/mês |
