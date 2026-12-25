@@ -24,7 +24,7 @@ LICENCA_LINHAS = (
     "marca exige licença comercial.",
     "Referência de preço (contrato fecha o valor): licença comercial R$ 159/mês por produto, com notas e empresas "
     "(CNPJs) ilimitadas; com a marca do cliente "
-    "(white-label) R$ 290/mês; ou pagamento único de R$ 750. Suporte no WhatsApp R$ 100/mês; suporte com SLA R$ 150/mês; "
+    "(white-label) R$ 290/mês. Suporte no WhatsApp R$ 100/mês; suporte com SLA R$ 150/mês; "
     "implantação de R$ 1.000 a R$ 5.000 conforme o escopo. 7 dias de garantia.",
     "Contratar: comercial@genesisinnovation.io (licença comercial e sob medida) ou o link de suporte "
     "https://pagar.genesisinnovation.io/p/9vsw2gjw . Texto completo: LICENCA.md no repositório.",

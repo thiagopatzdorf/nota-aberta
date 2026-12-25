@@ -95,4 +95,6 @@ def test_quem_vende_sistema_le_o_mesmo_preco_de_licenca_no_site_no_github_e_na_a
     textos["mcp"] = " ".join(mcp.LICENCA_LINHAS)
     for nome, texto in textos.items():
         assert "R$ 159/mês" in texto and "SaaS" in texto, nome
+        # 25/12: R$ 750 uma vez custava menos de 5 meses da mensalidade; o Thiago tirou o pagamento único.
+        assert "R$ 750" not in texto and "pagamento único" not in texto, nome
         assert "é grátis e não exige licença.\n" not in texto and "Usar o serviço hospedado é grátis" not in texto, nome

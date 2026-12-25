@@ -35,7 +35,7 @@ No serviço hospedado em `reforma.genesisinnovation.io`:
 |---|---|
 | Uso próprio no serviço hospedado | grátis |
 | Código sob a AGPL-3.0 (uso próprio, ou serviço com o código aberto) | grátis |
-| Licença comercial (SaaS que usa a nossa API, embutir, SaaS fechado, revenda) | R$ 159/mês por produto, ou R$ 750 uma vez |
+| Licença comercial (SaaS que usa a nossa API, embutir, SaaS fechado, revenda) | R$ 159/mês por produto |
 | Licença comercial com a marca do cliente (white-label) | R$ 290/mês |
 | Suporte no WhatsApp (já existe) | R$ 100/mês, [link](https://pagar.genesisinnovation.io/p/9vsw2gjw) |
 | Suporte com SLA | R$ 150/mês |
